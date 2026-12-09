@@ -44,8 +44,11 @@ const metaDescription =
 const siteOrigin = Astro.site ?? new URL(Astro.url.origin);
 const canonical = new URL(`/projects/${project.slug}`, siteOrigin).toString();
 const coverUrl = project.cover?.url ?? project.imageUrl ?? "";
-const ogImageAbs = coverUrl
-  ? new URL(coverUrl, siteOrigin).toString()
+// The logo is the fallback: shown (logo style) only when the project has no cover.
+const logoUrl = project.logo?.url ?? "";
+const shareImage = coverUrl || logoUrl;
+const ogImageAbs = shareImage
+  ? new URL(shareImage, siteOrigin).toString()
   : undefined;
 
 // Tech chips: structured tech stacks (post-backfill) → legacy technologies → tags.
@@ -132,7 +135,10 @@ const showBanner =
   (!project.imageVariant ||
     project.imageVariant === "banner" ||
     project.imageVariant === "width-banner");
-const showLogo = !hasGallery && project.imageVariant === "logo" && !!coverUrl;
+const legacyLogo = project.imageVariant === "logo" && !!coverUrl; // older projects: imageUrl IS the logo
+const showLogo = !hasGallery && (legacyLogo || (!coverUrl && !!logoUrl));
+const logoSrc = legacyLogo ? coverUrl : logoUrl;
+const logoAlt = (legacyLogo ? project.cover?.alt : project.logo?.alt) ?? `${project.title} logo`;
 const showMediaFallback = !hasGallery && !showBanner && !showLogo;
 const hasLegal = !!(policy?.privacyPolicy || policy?.termsAndConditions);
 
@@ -284,8 +290,8 @@ const projectSchema = {
       <div class="line-y pattern flex justify-center p-10 sm:p-14">
         <div class="rounded-2xl bg-white p-6 ring-1 ring-gray-950/10 dark:ring-white/10">
           <Image
-            src={coverUrl}
-            alt={project.cover?.alt ?? `${project.title} logo`}
+            src={logoSrc}
+            alt={logoAlt}
             width={160}
             height={160}
             class="h-20 w-auto object-contain"
