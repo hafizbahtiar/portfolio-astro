@@ -107,6 +107,8 @@ export interface MediaAsset {
   blurhash?: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Create/update only: a pasted link the API could not copy into storage (kept as a link) - why. */
+  copyError?: string;
 }
 
 export interface ProjectMedia {

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronUp, ChevronDown, Trash2, Plus } from "lucide-react";
+import { ChevronUp, ChevronDown, Trash2, Plus, HardDriveDownload } from "lucide-react";
 import { cmsService, extractApiError } from "../../../../lib/projects-cms";
 import { compressImage, uploadImage, UPLOAD_TYPES } from "../../../../lib/upload";
 import { showToast, confirmDialog } from "../../../../lib/admin-ui";
@@ -28,6 +28,10 @@ const GALLERY_TYPES: MediaType[] = ["screenshot", "video", "architecture_diagram
 // One-per-project roles - a multi-file upload only gives the first file this type.
 const SINGLE_TYPES: MediaType[] = ["cover", "logo", "og"];
 const MAX_UPLOAD = 5 * 1024 * 1024; // backend limit (routes/v1/owner/upload.ts)
+// A link to another site (pasted, not uploaded): it breaks if that site moves or blocks the file. The API copies
+// pasted links into storage; these are the ones it could not copy, or pasted before it did.
+const isLinked = (a?: MediaAsset | null) => !!a && !a.storageKey && /^https:\/\//.test(a.url);
+const COPY_HINT = "The picture still depends on that site - download it and upload the file instead to keep it safe.";
 const formatBytes = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 const snapshot = (it: ProjectMedia) =>
@@ -75,15 +79,17 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
     const asset = await cmsService.createMediaAsset({ ...input, altText: input.altText?.trim() || defaultAlt(mediaType) });
     if (!asset) throw new Error("Asset create failed");
     await cmsService.attachMedia(projectId, { mediaAssetId: asset.id, mediaType });
+    return asset;
   };
 
   const addByUrl = async () => {
     if (!draft.url.trim()) { showToast({ type: "warning", title: "URL required" }); return; }
     try {
-      await attach({ url: draft.url.trim(), altText: draft.altText }, draft.mediaType);
+      const asset = await attach({ url: draft.url.trim(), altText: draft.altText }, draft.mediaType);
       setDraft({ url: "", altText: "", mediaType: "screenshot" });
       await load(); onChanged();
-      showToast({ type: "success", title: "Media added" });
+      if (asset.copyError) showToast({ type: "warning", title: "Added as a link - not copied", message: `Could not copy it into your storage (${asset.copyError}). ${COPY_HINT}` });
+      else showToast({ type: "success", title: "Media added", message: isLinked(asset) ? undefined : "Copied into your storage." });
     } catch (e) { const { message, field } = extractApiError(e); showToast({ type: "error", title: field ? `Invalid ${field}` : "Add failed", message }); }
   };
 
@@ -144,6 +150,13 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
     try { await cmsService.deleteProjectMedia(it.id); await load(); onChanged(); }
     catch (e) { showToast({ type: "error", title: "Remove failed", message: extractApiError(e).message }); }
   };
+  const copyIn = async (it: ProjectMedia) => {
+    if (!it.asset) return;
+    setBusy("Copying…");
+    try { await cmsService.copyMediaAsset(it.asset.id); await load(); onChanged(); showToast({ type: "success", title: "Copied into your storage" }); }
+    catch (e) { showToast({ type: "error", title: "Could not copy", message: `${extractApiError(e).message}. ${COPY_HINT}` }); }
+    finally { setBusy(null); }
+  };
   const move = async (index: number, dir: -1 | 1) => {
     const next = [...items]; const j = index + dir;
     if (j < 0 || j >= next.length) return;
@@ -190,6 +203,12 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
                 />
               )}
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                {isLinked(it.asset) && (
+                  <button type="button" className="admin-btn admin-btn-secondary" onClick={() => void copyIn(it)} disabled={!!busy}
+                    title={`A link to ${new URL(it.asset!.url).host} - copy it so it keeps working if that site changes`}>
+                    <HardDriveDownload className="h-4 w-4" /> Copy to storage
+                  </button>
+                )}
                 <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"><input type="checkbox" checked={it.isVisible} onChange={(e) => change(it, { isVisible: e.target.checked })} /> Visible</label>
                 <button type="button" className="admin-btn admin-btn-secondary px-2!" onClick={() => move(i, -1)} aria-label="Move up" disabled={i === 0}><ChevronUp className="h-4 w-4" /></button>
                 <button type="button" className="admin-btn admin-btn-secondary px-2!" onClick={() => move(i, 1)} aria-label="Move down" disabled={i === items.length - 1}><ChevronDown className="h-4 w-4" /></button>

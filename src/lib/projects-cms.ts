@@ -145,6 +145,10 @@ export class ProjectsCmsService extends ApiClient {
   updateMediaAsset(id: number, data: MediaAssetInput): Promise<MediaAsset | null> {
     return this.patch<MediaAsset>(`owner/media-assets/${id}`, data);
   }
+  /** Copy an asset that is still a link to another site into our storage (the API downloads + checks it). */
+  copyMediaAsset(id: number): Promise<MediaAsset | null> {
+    return this.post<MediaAsset>(`owner/media-assets/${id}/copy`, {});
+  }
 
   // ---- project media (carousel) ----
   async listProjectMedia(projectId: number): Promise<ProjectMedia[]> {
