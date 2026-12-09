@@ -372,6 +372,8 @@ export interface PublicProjectDetail {
   fullDescription: string | null;
   publishedAt: string | null;
   cover: PublicMediaItem | null;
+  /** Shown only when there is no cover (logo style). */
+  logo?: PublicMediaItem | null;
   ogImage: PublicMediaItem | null;
   media: PublicMediaItem[];
   sections: PublicSectionItem[];
