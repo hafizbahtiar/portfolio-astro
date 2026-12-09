@@ -127,7 +127,10 @@ export async function getPublicProjects(): Promise<Project[]> {
     const enriched = data.map((p) => ({ ...p, previewFrame: toPreviewFrame(p.coverFrame) }));
 
     // Apply curated copy + link sanitization over API records.
-    return sortProjects(enriched.map(curateProject));
+    // Card image = the owner's card style: a logo style (logo / width-banner) shows the logo
+    // media when there is one, "banner" the cover.
+    return sortProjects(enriched.map(curateProject).map((p) =>
+        p.logoUrl && (p.imageVariant === "logo" || p.imageVariant === "width-banner") ? { ...p, imageUrl: p.logoUrl } : p));
 }
 
 /**

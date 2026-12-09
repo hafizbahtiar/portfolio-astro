@@ -129,13 +129,10 @@ const galleryMedia = (project.media ?? []).filter((m) =>
 );
 const hasGallery = galleryMedia.length > 0;
 
-const showBanner =
-  !hasGallery &&
-  !!coverUrl &&
-  (!project.imageVariant ||
-    project.imageVariant === "banner" ||
-    project.imageVariant === "width-banner");
-const legacyLogo = project.imageVariant === "logo" && !!coverUrl; // older projects: imageUrl IS the logo
+// Older projects without logo media: imageUrl IS the logo (style "logo"). With logo media the
+// cover is a real cover - the card style only picks the list card's image.
+const legacyLogo = project.imageVariant === "logo" && !!coverUrl && !logoUrl;
+const showBanner = !hasGallery && !!coverUrl && !legacyLogo;
 const showLogo = !hasGallery && (legacyLogo || (!coverUrl && !!logoUrl));
 const logoSrc = legacyLogo ? coverUrl : logoUrl;
 const logoAlt = (legacyLogo ? project.cover?.alt : project.logo?.alt) ?? `${project.title} logo`;

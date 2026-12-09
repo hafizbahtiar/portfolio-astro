@@ -14,6 +14,7 @@ export interface Project {
     previewFrame?: "phone" | "web";
     /** API list only: device frame of the Cover media item (raw; see toPreviewFrame). */
     coverFrame?: string | null;
+    logoUrl?: string;
     technologies: string[]; // Array of technology names
     githubUrl: string;
     liveUrl: string;
