@@ -152,7 +152,6 @@ export default defineConfig({
     domains: [
       "www.qiubbx.com",
       "qiubbx.com",
-      "cit.securiforce.net",
       "eperolehan.dbkl.gov.my",
       "github.com",
       "avatars.githubusercontent.com",
@@ -160,6 +159,9 @@ export default defineConfig({
       // ghchart.rshah.org is deliberately NOT listed: it serves SVG, and the
       // passthrough /_image endpoint returns it as "image/undefined", which
       // browsers refuse to render. Unlisted remotes keep their original URL.
+      // cit.securiforce.net is NOT listed either: /_image 404s on it (its server refuses
+      // the Worker's fetch, browsers load it fine - checked 2026-12-09). A host goes in
+      // here only after its /_image?href=... URL returns 200 in production.
     ]
   },
   vite: {
