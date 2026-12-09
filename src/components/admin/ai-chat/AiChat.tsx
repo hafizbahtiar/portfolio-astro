@@ -143,11 +143,11 @@ export function AiChat({ slug }: { slug: string }) {
     await send(chatId, () => aiChatService.turn(chatId, { message: text }));
   };
 
-  const decide = async (call: ChatToolCall, decision: "apply" | "reject") => {
+  const decide = async (call: ChatToolCall, decision: "apply" | "reject", choice?: number) => {
     if (!chat || deciding) return;
     const chatId = chat.id;
     setDeciding(call.id);
-    await send(chatId, () => aiChatService.decide(chatId, call.id, decision));
+    await send(chatId, () => aiChatService.decide(chatId, call.id, decision, choice));
     setDeciding(null);
   };
 
@@ -279,7 +279,7 @@ export function AiChat({ slug }: { slug: string }) {
                             call={t}
                             label={callLabel(t.name, t.arguments)}
                             deciding={deciding === t.id}
-                            onApply={() => void decide(t, "apply")}
+                            onApply={(choice) => void decide(t, "apply", choice)}
                             onReject={() => void decide(t, "reject")}
                           />
                         ))}
