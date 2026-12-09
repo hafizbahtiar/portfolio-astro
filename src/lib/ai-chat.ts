@@ -20,6 +20,10 @@ export interface ChatToolCall {
   target: string | null;
   /** A waiting write's card (what Apply would change), from the server. */
   card?: string | null;
+  /** A waiting picture write (cover, logo...): its candidate images. Several = the owner picks one ("Use this"). */
+  cardImages?: string[];
+  /** A waiting pick card (choose_item): the records to tap - value = record id, sent back as the decision's choice. */
+  cardOptions?: { value: number; label: string }[];
 }
 
 export interface ChatMessage {
@@ -119,8 +123,10 @@ class AiChatService extends ApiClient {
   }
 
   /** Apply or Reject one waiting write; the server saves it and lets the model go on. call_closed = already answered. */
-  async decide(id: string, callId: string, decision: "apply" | "reject"): Promise<ChatMessage[]> {
-    return (await this.post<{ messages: ChatMessage[] }>(`${BASE}/sessions/${id}/calls/${encodeURIComponent(callId)}`, { decision }))!.messages;
+  /** `choice` = the picked image (0-based) on a card with several. */
+  async decide(id: string, callId: string, decision: "apply" | "reject", choice?: number): Promise<ChatMessage[]> {
+    const body = choice === undefined ? { decision } : { decision, choice };
+    return (await this.post<{ messages: ChatMessage[] }>(`${BASE}/sessions/${id}/calls/${encodeURIComponent(callId)}`, body))!.messages;
   }
 }
 
