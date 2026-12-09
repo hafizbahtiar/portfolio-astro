@@ -23,8 +23,8 @@ const TABS: { id: Tab; label: string }[] = [
 const PROJECT_TYPES: ProjectType[] = ["personal", "business", "work"];
 // Card image style (imageVariant) - see ProjectCard.astro for how each renders.
 const CARD_STYLES: { value: ImageVariant; label: string }[] = [
-  { value: "logo", label: "Device-frame preview (default)" },
-  { value: "banner", label: "Photo / screenshot - fills the card" },
+  { value: "logo", label: "Logo - in a device frame (default)" },
+  { value: "banner", label: "Cover photo - fills the card" },
   { value: "width-banner", label: "Wide logo - on a white strip" },
 ];
 
