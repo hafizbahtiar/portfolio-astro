@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronUp, ChevronDown, Trash2, Plus, HardDriveDownload } from "lucide-react";
+import { ChevronUp, ChevronDown, Trash2, Plus, HardDriveDownload, LoaderCircle, Upload, ExternalLink } from "lucide-react";
 import { cmsService, extractApiError } from "../../../../lib/projects-cms";
 import { compressImage, uploadImage, UPLOAD_TYPES } from "../../../../lib/upload";
 import { showToast, confirmDialog } from "../../../../lib/admin-ui";
@@ -31,7 +31,7 @@ const MAX_UPLOAD = 5 * 1024 * 1024; // backend limit (routes/v1/owner/upload.ts)
 // A link to another site (pasted, not uploaded): it breaks if that site moves or blocks the file. The API copies
 // pasted links into storage; these are the ones it could not copy, or pasted before it did.
 const isLinked = (a?: MediaAsset | null) => !!a && !a.storageKey && /^https:\/\//.test(a.url);
-const COPY_HINT = "The picture still depends on that site - download it and upload the file instead to keep it safe.";
+const COPY_HINT = "The picture still depends on that site - use Upload file instead on it (open the image, save it, pick the saved file).";
 const formatBytes = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 const snapshot = (it: ProjectMedia) =>
@@ -43,6 +43,11 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
   const [draft, setDraft] = useState({ url: "", altText: "", mediaType: "screenshot" as MediaType });
   const saved = useRef(new Map<number, string>());
   const [busy, setBusy] = useState<string | null>(null);
+  // Add from URL in progress (the API downloads + copies the picture - can take a few seconds).
+  const [adding, setAdding] = useState(false);
+  // The row being copied / replaced, and per asset why the server could not copy it (shown on the row).
+  const [working, setWorking] = useState<number | null>(null);
+  const [cantCopy, setCantCopy] = useState<Record<number, string>>({});
 
   // Alt text is required to publish, so the system writes it: the caption if
   // there is one, else "<project> <type>". Editing it just overrides the default.
@@ -84,13 +89,18 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
 
   const addByUrl = async () => {
     if (!draft.url.trim()) { showToast({ type: "warning", title: "URL required" }); return; }
+    setAdding(true);
     try {
       const asset = await attach({ url: draft.url.trim(), altText: draft.altText }, draft.mediaType);
       setDraft({ url: "", altText: "", mediaType: "screenshot" });
       await load(); onChanged();
-      if (asset.copyError) showToast({ type: "warning", title: "Added as a link - not copied", message: `Could not copy it into your storage (${asset.copyError}). ${COPY_HINT}` });
+      if (asset.copyError) {
+        setCantCopy((m) => ({ ...m, [asset.id]: asset.copyError! }));
+        showToast({ type: "warning", title: "Added as a link - not copied", message: `Could not copy it into your storage (${asset.copyError}). ${COPY_HINT}` });
+      }
       else showToast({ type: "success", title: "Media added", message: isLinked(asset) ? undefined : "Copied into your storage." });
     } catch (e) { const { message, field } = extractApiError(e); showToast({ type: "error", title: field ? `Invalid ${field}` : "Add failed", message }); }
+    finally { setAdding(false); }
   };
 
   // Compress in the browser (backend stores bytes as-is), upload, then attach.
@@ -152,10 +162,35 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
   };
   const copyIn = async (it: ProjectMedia) => {
     if (!it.asset) return;
-    setBusy("Copying…");
+    setWorking(it.id);
     try { await cmsService.copyMediaAsset(it.asset.id); await load(); onChanged(); showToast({ type: "success", title: "Copied into your storage" }); }
-    catch (e) { showToast({ type: "error", title: "Could not copy", message: `${extractApiError(e).message}. ${COPY_HINT}` }); }
-    finally { setBusy(null); }
+    catch (e) {
+      const why = extractApiError(e).message;
+      setCantCopy((m) => ({ ...m, [it.asset!.id]: why }));
+      showToast({ type: "error", title: "Could not copy", message: `${why}. ${COPY_HINT}` });
+    }
+    finally { setWorking(null); }
+  };
+  // The site refuses the server's download: the owner saves the picture and picks the file - it replaces the linked
+  // one in place (same row, type and order; the API moves the old project image field to it too).
+  const replaceWithFile = async (it: ProjectMedia, original?: File) => {
+    if (!it.asset || !original) return;
+    if (!UPLOAD_TYPES.includes(original.type)) { showToast({ type: "warning", title: "Unsupported file", message: "Use JPG, PNG, WebP or GIF." }); return; }
+    setWorking(it.id);
+    try {
+      const { file, width, height } = await compressImage(original);
+      if (file.size > MAX_UPLOAD) throw new Error(`"${original.name}" is still over 5 MB after compression.`);
+      const url = await uploadImage(file);
+      await cmsService.updateMediaAsset(it.asset.id, {
+        url, width, height, sizeBytes: file.size, mimeType: file.type, originalFilename: original.name,
+        storageKey: new URL(url).pathname.split("/media/")[1] ?? null,
+      });
+      const assetId = it.asset.id;
+      setCantCopy(({ [assetId]: _, ...rest }) => rest);
+      await load(); onChanged();
+      showToast({ type: "success", title: "Replaced with your upload", message: "It no longer depends on the other site." });
+    } catch (e) { showToast({ type: "error", title: "Upload failed", message: extractApiError(e).message }); }
+    finally { setWorking(null); }
   };
   const move = async (index: number, dir: -1 | 1) => {
     const next = [...items]; const j = index + dir;
@@ -203,11 +238,21 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
                 />
               )}
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                {isLinked(it.asset) && (
-                  <button type="button" className="admin-btn admin-btn-secondary" onClick={() => void copyIn(it)} disabled={!!busy}
+                {isLinked(it.asset) && !cantCopy[it.asset!.id] && (
+                  <button type="button" className="admin-btn admin-btn-secondary" onClick={() => void copyIn(it)} disabled={working !== null}
                     title={`A link to ${new URL(it.asset!.url).host} - copy it so it keeps working if that site changes`}>
-                    <HardDriveDownload className="h-4 w-4" /> Copy to storage
+                    {working === it.id ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <HardDriveDownload className="h-4 w-4" />}
+                    {working === it.id ? "Copying…" : "Copy to storage"}
                   </button>
+                )}
+                {isLinked(it.asset) && (
+                  <label className={`admin-btn admin-btn-secondary ${working !== null ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
+                    title="Pick the image file from your computer - it replaces this link">
+                    {working === it.id && cantCopy[it.asset!.id] ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    Upload file instead
+                    <input type="file" accept={UPLOAD_TYPES.join(",")} className="sr-only" disabled={working !== null}
+                      onChange={(e) => { void replaceWithFile(it, e.target.files?.[0]); e.target.value = ""; }} />
+                  </label>
                 )}
                 <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"><input type="checkbox" checked={it.isVisible} onChange={(e) => change(it, { isVisible: e.target.checked })} /> Visible</label>
                 <button type="button" className="admin-btn admin-btn-secondary px-2!" onClick={() => move(i, -1)} aria-label="Move up" disabled={i === 0}><ChevronUp className="h-4 w-4" /></button>
@@ -215,6 +260,13 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
                 <button type="button" className="admin-btn admin-btn-danger px-2!" onClick={() => detach(it)} aria-label="Remove"><Trash2 className="h-4 w-4" /></button>
               </div>
             </div>
+            {it.asset && cantCopy[it.asset.id] && (
+              <p className="text-sm/6 text-amber-700 dark:text-amber-400">
+                {new URL(it.asset.url).host} would not let the server copy this picture ({cantCopy[it.asset.id]}).{" "}
+                <a href={it.asset.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 underline">Open the image <ExternalLink className="h-3.5 w-3.5" /></a>,
+                save it to your computer, then tap <strong>Upload file instead</strong>.
+              </p>
+            )}
             {GALLERY_TYPES.includes(it.mediaType) && (
               <input className="admin-input" placeholder="Caption (shown under the image in the carousel)" value={it.caption ?? ""} onChange={(e) => setField(it.id, { caption: e.target.value })} onBlur={() => void commit(it)} aria-label="Media caption" />
             )}
@@ -255,10 +307,15 @@ export function MediaManager({ projectId, projectTitle, onChanged }: { projectId
                 <img src={draft.url.trim()} alt="" className="h-12 w-20 rounded-lg bg-white object-contain p-1 border border-gray-950/5 dark:border-white/10" />
               )}
               <input className="admin-input flex-1 min-w-50" type="url" placeholder="https://…/image.png" value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addByUrl(); } }} aria-label="New media URL" />
+                onKeyDown={(e) => { if (e.key === "Enter" && !adding) { e.preventDefault(); void addByUrl(); } }} disabled={adding} aria-label="New media URL" />
             </div>
             <input className="admin-input" placeholder={`Alt text - optional, defaults to "${defaultAlt(draft.mediaType)}"`} value={draft.altText} onChange={(e) => setDraft({ ...draft, altText: e.target.value })} aria-label="New media alt text" />
-            <div className="flex justify-end"><button type="button" className="admin-btn admin-btn-secondary" onClick={addByUrl}><Plus className="h-4 w-4" /> Add from URL</button></div>
+            <div className="flex items-center justify-end gap-3">
+              {adding && <span className="admin-help" aria-live="polite">Downloading and copying into your storage…</span>}
+              <button type="button" className="admin-btn admin-btn-secondary" onClick={addByUrl} disabled={adding}>
+                {adding ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {adding ? "Adding…" : "Add from URL"}
+              </button>
+            </div>
           </div>
         </details>
       </div>
