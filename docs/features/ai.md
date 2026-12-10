@@ -24,6 +24,8 @@ Owner-only AI features on the backend's AI routes (Command Code provider). Backe
   waiting for Apply / Reject; all open calls' results go back in one request. No publish / delete / photo tool.
 - Each chat picks provider / model / reasoning in the header (`ModelChoicePanel`, backend
   `/owner/ai-chat/options`); new chats start on the `admin_chat` setting; each reply shows model + tokens.
+- One turn per chat at a time (backend lease, web + Telegram): `409 turn_running` shows "A reply is still being
+  written ... Try again" (resume); a resume with nothing owed (`nothing_to_resume`) just reloads the chat.
 - New module = a runners file (`ChatModuleClient`, its `id` = the backend module id) + one line in
   `ai-chat-modules/index.ts` + the backend entry in `services/ai/chat-modules.ts`.
 - Model text is rendered by `src/lib/chat-markdown.ts`: DOM only, never innerHTML; links same-site only

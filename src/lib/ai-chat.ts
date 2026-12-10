@@ -117,7 +117,8 @@ class AiChatService extends ApiClient {
   }
 
   /** The server runs the turn (reads, model, more reads ...) and answers the whole chat. Throws ApiError with
-   * `data.code`: ai_busy / ai_failed (resume), ai_turn_over, ai_unavailable, waiting_for_owner ... */
+   * `data.code`: ai_busy / ai_failed (resume), ai_turn_over, ai_unavailable, waiting_for_owner, nothing_to_resume,
+   * turn_running (409: another turn of this chat is running - one at a time, web and Telegram) */
   async turn(id: string, body: { message: string } | { resume: true }): Promise<ChatMessage[]> {
     return (await this.post<{ messages: ChatMessage[] }>(`${BASE}/sessions/${id}/turn`, body))!.messages;
   }

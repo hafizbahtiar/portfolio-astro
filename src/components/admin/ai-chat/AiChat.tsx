@@ -99,6 +99,9 @@ export function AiChat({ slug }: { slug: string }) {
       if (code === "ai_busy" || code === "ai_failed" || code === "ai_unavailable")
         setProblem({ text: code === "ai_unavailable" ? "AI is not configured for this chat's provider." : "The AI did not answer.", resume: code !== "ai_unavailable" });
       else if (code === "ai_turn_over") setProblem({ text: "Too many steps for one message - send a new message to go on.", resume: false });
+      // Another tab or Telegram is mid-reply on this chat; once it ends, resume answers anything still owed.
+      else if (code === "turn_running") setProblem({ text: "A reply is still being written (another tab or Telegram). Try again once it is done.", resume: true });
+      else if (code === "nothing_to_resume") { /* already answered elsewhere - the reload below shows it */ }
       else if (code === "call_closed") showToast({ type: "error", title: "Already answered", message: "This change was answered elsewhere or has expired." });
       else setProblem({ text: errorText(e), resume: false });
     }
