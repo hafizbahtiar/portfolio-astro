@@ -64,6 +64,11 @@ const USE_CASE_META: Record<string, { app: string; label: string; description: s
     label: "Admin AI chat",
     description: "The owner's chat (/admin/ai/chat/... and the Telegram owner chat): finds, creates and updates records with server-run tools; every change waits for Apply.",
   },
+  photo_read: {
+    app: "Portfolio",
+    label: "Photo scan",
+    description: "Reads a photo you send the Telegram owner bot (payment proof, PO, item list, business card) into text for the owner chat. The model must read images. One call per photo; off unless the photo-scan switch is on.",
+  },
 };
 const DEFAULT = "default"; // Select value for "no reasoning_effort sent"
 const fail = (title: string, e: unknown) => showToast({ type: "error", title, message: aiSettingsError(e) });

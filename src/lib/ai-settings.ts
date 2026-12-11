@@ -75,8 +75,8 @@ export interface Feature {
   code: string;
   label: string;
   description: string;
-  /** Which admin page lists it: moderation -> /admin/ai, showcase -> /admin/showcase-modules. */
-  group: "moderation" | "showcase";
+  /** Which admin page lists it: moderation -> /admin/ai, showcase -> /admin/showcase-modules, invoices -> /admin/invoices. */
+  group: "moderation" | "showcase" | "invoices";
   enabled: boolean;
   overridden: boolean;
   updatedAt: string | null;

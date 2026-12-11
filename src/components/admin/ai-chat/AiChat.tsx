@@ -30,8 +30,14 @@ const setChatParam = (id: string | null) => {
   history.replaceState(null, "", url);
 };
 
-export function AiChat({ slug }: { slug: string }) {
+/**
+ * `embedded` = a panel inside another admin page (e.g. /admin/invoices): no `?chat=` in the page URL, no module
+ * switcher, chat list behind the drawer button at every width. `prefill` (new nonce) puts a question in the box.
+ */
+export function AiChat({ slug, embedded = false, prefill }: { slug: string; embedded?: boolean; prefill?: { text: string; nonce: number } }) {
   const module = chatModuleBySlug(slug);
+  const urlChat = embedded ? () => null : chatParam;
+  const syncUrl = embedded ? (_id: string | null) => undefined : setChatParam;
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [chat, setChat] = useState<Chat | null>(null);
   const [input, setInput] = useState("");
@@ -62,7 +68,7 @@ export function AiChat({ slug }: { slug: string }) {
       setOptions(o);
       setDraftChoice((d) => d ?? o.default);
     }).catch(() => null);
-    const id = chatParam();
+    const id = urlChat();
     if (id) void open(id);
   }, []);
 
@@ -71,6 +77,10 @@ export function AiChat({ slug }: { slug: string }) {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [busy]);
+
+  useEffect(() => {
+    if (prefill?.text) setInput(prefill.text);
+  }, [prefill?.nonce]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
@@ -116,11 +126,11 @@ export function AiChat({ slug }: { slug: string }) {
     const c = await load(id).catch(() => null);
     if (!c) {
       setChat(null);
-      setChatParam(null);
+      syncUrl(null);
       showToast({ type: "error", title: "Chat not found" });
       return;
     }
-    setChatParam(id);
+    syncUrl(id);
   };
 
   const submit = async () => {
@@ -138,7 +148,7 @@ export function AiChat({ slug }: { slug: string }) {
       if (!c) return;
       id = c.id;
       setChat({ ...c, module: module.id, messages: [] });
-      setChatParam(id);
+      syncUrl(id);
     }
     setInput(""); // the API closes open calls (writes = not applied)
     setChat((c) => (c ? { ...c, messages: [...c.messages, { id: -1, role: "user", content: text, createdAt: "", toolCalls: [] }] } : c));
@@ -159,7 +169,7 @@ export function AiChat({ slug }: { slug: string }) {
     await aiChatService.remove(s.id);
     if (chat?.id === s.id) {
       setChat(null);
-      setChatParam(null);
+      syncUrl(null);
     }
     void refreshList();
   };
@@ -187,7 +197,7 @@ export function AiChat({ slug }: { slug: string }) {
   const newChat = () => {
     setDraftChoice(options?.default ?? null);
     setChat(null);
-    setChatParam(null);
+    syncUrl(null);
     setProblem(null);
     setShowList(false);
   };
@@ -208,10 +218,10 @@ export function AiChat({ slug }: { slug: string }) {
   );
 
   return (
-    <div className="relative flex h-[calc(100dvh-5rem)] min-h-120 overflow-hidden rounded-xl bg-white ring-1 ring-gray-950/5 dark:bg-white/3 dark:ring-white/10">
+    <div className={`relative flex ${embedded ? "h-[70dvh] min-h-96" : "h-[calc(100dvh-5rem)] min-h-120"} overflow-hidden rounded-xl bg-white ring-1 ring-gray-950/5 dark:bg-white/3 dark:ring-white/10`}>
       {/* Sidebar: always on md+, a drawer over the chat on phones. */}
-      {showList && <button type="button" aria-label="Close chats" onClick={() => setShowList(false)} className="absolute inset-0 z-20 bg-gray-950/20 md:hidden" />}
-      <aside className={`${showList ? "flex" : "hidden"} absolute inset-y-0 left-0 z-30 w-72 max-w-[85%] flex-col border-r border-gray-950/5 bg-white md:static md:flex md:w-64 dark:border-white/10 dark:bg-gray-950 md:dark:bg-transparent`}>
+      {showList && <button type="button" aria-label="Close chats" onClick={() => setShowList(false)} className={`absolute inset-0 z-20 bg-gray-950/20 ${embedded ? "" : "md:hidden"}`} />}
+      <aside className={`${showList ? "flex" : "hidden"} absolute inset-y-0 left-0 z-30 w-72 max-w-[85%] flex-col border-r border-gray-950/5 bg-white ${embedded ? "" : "md:static md:flex md:w-64 md:dark:bg-transparent"} dark:border-white/10 dark:bg-gray-950`}>
         <ChatSessionList
           sessions={sessions}
           activeId={chat?.id ?? null}
@@ -225,17 +235,17 @@ export function AiChat({ slug }: { slug: string }) {
 
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-gray-950/5 px-3 dark:border-white/10">
-          <button type="button" onClick={() => setShowList(true)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-950/5 md:hidden dark:hover:bg-white/10" aria-label="Chats">
+          <button type="button" onClick={() => setShowList(true)} className={`rounded-lg p-2 text-gray-500 hover:bg-gray-950/5 dark:hover:bg-white/10 ${embedded ? "" : "md:hidden"}`} aria-label="Chats">
             <PanelLeft className="h-4 w-4" />
           </button>
-          <select
+          {!embedded && <select
             aria-label="Chat module"
             value={module.slug}
             onChange={(e) => (location.href = `/admin/ai/chat/${e.target.value}`)}
             className="shrink-0 rounded-lg bg-transparent py-1 pr-7 pl-2 text-xs text-gray-600 ring-1 ring-gray-950/10 dark:text-gray-300 dark:ring-white/10"
           >
             {CHAT_MODULES.map((m) => <option key={m.slug} value={m.slug}>{m.label}</option>)}
-          </select>
+          </select>}
           <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-gray-950 dark:text-white">{chat?.title || module.label}</h2>
           {chat && (
             <span className="hidden text-xs text-gray-400 tabular-nums sm:inline" title="Tokens used by this chat">

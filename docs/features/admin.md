@@ -17,6 +17,7 @@ in `src/styles/index.css`; helpers in `src/lib/admin-ui.ts` (`showToast`, `confi
 | `/admin/family` | Family tree builder | [family](family.md) |
 | `/admin/contact` | Contact form messages | `ContactsTable` |
 | `/admin/subscriptions` | Subscriptions | `SubscriptionsTable` |
+| `/admin/invoices` | Owner invoices, clients, catalogue and payments | [invoices](invoices.md) |
 | `/admin/moderation` | User posts/quotes: reject / restore / delete | `ModerationManager` |
 | `/admin/users` | Accounts | `UsersManager` |
 | `/admin/roles` | RBAC roles | list `RolesTable`, `new` + `edit?code=` `RoleForm`, `view?code=` `RoleDetail`; backend `GET /owner/roles/:code` |

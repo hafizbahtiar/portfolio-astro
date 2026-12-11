@@ -33,6 +33,10 @@ export const CHAT_MODULES: ChatModuleClient[] = [
     examples: ["Senaraikan draf blog", "Tulis draf tentang ..."],
   },
   {
+    id: "portfolio.invoices", slug: "invoices", label: "Invois", home: "/admin/invoices",
+    examples: ["Berapa harga munasabah untuk laman web 5 halaman di Malaysia?", "Cadangkan bundle dan diskaun untuk katalog saya", "Draf mesej susulan untuk sebut harga yang belum dijawab"],
+  },
+  {
     id: "site", slug: "site", label: "Site", home: "/admin",
     examples: ["Statistik laman hari ini", "Ada mesej hubungan baru?", "Berapa token Tanya AI guna bulan ini?"],
   },

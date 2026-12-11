@@ -1,3 +1,4 @@
+import { copyText } from "./clipboard";
 // Light markdown for AI chat bubbles (copied from nubisport-astro src/lib/chat-markdown.ts): the model's text never
 // goes into innerHTML - only elements this file builds; no images, raw HTML or attributes from the model, and links
 // only to a same-site path ("/admin/...").
@@ -68,22 +69,59 @@ function table(head: string, rows: string[]) {
     return wrap;
 }
 
-/** Render one AI bubble. Blocks: paragraphs, short headings, lists, tables, code fences. */
+/**
+ * Code fences first, so a fenced message with blank lines inside stays one block (the AI puts each client message it
+ * drafts in a fence; it gets a copy button). An unclosed fence runs to the end.
+ */
+export function splitFences(text: string): { code: boolean; text: string }[] {
+    const out: { code: boolean; text: string }[] = [];
+    const re = /```[^\n]*\n?([\s\S]*?)(?:\n?```|$)/g;
+    let at = 0;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+        if (m.index > at) out.push({ code: false, text: text.slice(at, m.index) });
+        out.push({ code: true, text: m[1] });
+        at = re.lastIndex;
+        if (m[0].length === 0) break;
+    }
+    if (at < text.length) out.push({ code: false, text: text.slice(at) });
+    return out;
+}
+
+/** A fenced block with a "Salin" button: the drafted message goes to the clipboard as is. */
+function codeBlock(el: HTMLElement, body: string) {
+    const wrap = document.createElement("figure");
+    wrap.className = "relative";
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    code.textContent = body;
+    pre.append(code);
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Salin";
+    copy.setAttribute("aria-label", "Salin teks ini");
+    copy.className = "absolute top-1.5 right-1.5 rounded-md bg-white/80 px-2 py-0.5 text-xs text-gray-700 ring-1 ring-gray-950/10 hover:bg-white dark:bg-gray-900/80 dark:text-gray-200 dark:ring-white/10";
+    copy.addEventListener("click", async () => {
+        copy.textContent = (await copyText(body)) ? "Disalin" : "Gagal";
+        window.setTimeout(() => (copy.textContent = "Salin"), 1500);
+    });
+    wrap.append(pre, copy);
+    el.append(wrap);
+}
+
+/** Render one AI bubble. Blocks: paragraphs, short headings, lists, tables, code fences (with a copy button). */
 export function renderMarkdown(el: HTMLElement, text: string) {
     el.replaceChildren();
-    const blocks = text.replace(/\r\n/g, "\n").split(/\n{2,}/);
+    for (const part of splitFences(text.replace(/\r\n/g, "\n"))) {
+        if (part.code) codeBlock(el, part.text);
+        else renderBlocks(el, part.text);
+    }
+}
+
+function renderBlocks(el: HTMLElement, text: string) {
+    const blocks = text.split(/\n{2,}/);
     for (const raw of blocks) {
         const block = raw.trim();
         if (!block) continue;
-        if (block.startsWith("```")) {
-            const body = block.replace(/^```[^\n]*\n?/, "").replace(/\n?```$/, "");
-            const pre = document.createElement("pre");
-            const code = document.createElement("code");
-            code.textContent = body;
-            pre.append(code);
-            el.append(pre);
-            continue;
-        }
         if (/^###\s/.test(block)) {
             const h = document.createElement("h4");
             inline(h, block.replace(/^###\s+/, ""));

@@ -143,6 +143,12 @@ const links = [
     icon: LayoutGrid,
   },
   {
+    text: "Invoices",
+    href: "/admin/invoices",
+    perm: "roles.assign",
+    icon: CreditCard,
+  },
+  {
     text: "Subscriptions",
     href: "/admin/subscriptions",
     perm: "roles.assign", // owner only (the API checks the owner role)
@@ -572,7 +578,9 @@ const currentPath = Astro.url.pathname;
         logoutCancelBtn?.setAttribute("disabled", "true");
         const revoked = await authService.logout();
         // The unrevoked warning rides the URL - a toast would die on this navigation.
-        window.location.replace(revoked ? "/login" : "/login?session=unrevoked");
+        window.location.replace(
+          revoked ? "/login" : "/login?session=unrevoked",
+        );
       } catch (error) {
         console.error("Logout failed", error);
         authService.clearAuthState();

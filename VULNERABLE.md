@@ -28,3 +28,4 @@ Open items only - fixed findings are removed (see git history). Deploy/verificat
 - Backend validation of project link URLs, family `photoUrl`, and the blog publish policy - if the API already validates, the frontend fixes are defence-in-depth only.
 - Scan 2026-12-08 not run in a browser (extension offline): the contact form's Turnstile after the switch to `lib/turnstile.ts`, and the copy-email buttons now on `copyText`. Check both once by hand.
 - The shared token refresh (`api-client.ts`, 2026-12-08) is proven by `check-api-retry` only: confirm once in a real session - leave `/admin` idle past the access-token lifetime, reload, and stay signed in.
+- Invoice currency entry: validate keyboard, paste, drop, autofill and IME behavior in real desktop and mobile browsers; automated checks cover the normalization and retry rules.
