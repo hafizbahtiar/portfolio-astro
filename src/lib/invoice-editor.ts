@@ -105,3 +105,19 @@ export const listTab = (search: string): ListTab => {
 export const viewUrl = (id: number) => `/admin/invoices/view?id=${id}`
 export const editUrl = (id: number) => `/admin/invoices/edit?id=${id}`
 export const newUrl = (kind: 'quotation' | 'invoice') => `/admin/invoices/new?kind=${kind}`
+
+/** The preview is the PDF template's HTML; its A4 margins live in @page (print only), so add them for the screen. */
+export const previewDoc = (html: string) => {
+    if (!html) return ''
+    const style = '<style>@media screen{body{padding:17mm 18mm!important;background:#fff}}</style>'
+    return html.includes('</head>') ? html.replace('</head>', `${style}</head>`) : style + html
+}
+
+/** AdminBadge colour for a document's status (an issued invoice by its payment state). */
+export function statusVariant(x: Doc, today: string): 'neutral' | 'info' | 'success' | 'warning' | 'danger' {
+    if (x.status === 'void' || x.status === 'rejected') return 'danger'
+    if (x.status === 'accepted') return 'success'
+    if (x.status !== 'issued' || x.kind !== 'invoice') return x.status === 'draft' ? 'neutral' : 'info'
+    const due = balanceSen(x)!
+    return due <= 0 ? 'success' : x.dueDate && x.dueDate < today ? 'danger' : x.paidSen > 0 ? 'warning' : 'info'
+}

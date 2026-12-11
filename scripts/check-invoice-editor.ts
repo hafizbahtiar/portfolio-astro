@@ -61,3 +61,23 @@ expect(editor.split('\n').filter((l) => l.includes('label="Alamat"')).length).to
 const tabs = await src('EntityTabs.tsx')
 expect(tabs.match(/multiline=\{k === 'address'\}/g)?.length).toBe(2)
 console.log('invoice address fields keep line breaks: OK')
+
+// The preview HTML is the PDF template: its A4 margins are in @page (print only), so the screen copy adds them.
+const page = m.previewDoc('<!doctype html><html><head><style>@page{size:A4;margin:17mm 18mm}</style></head><body>x</body></html>')
+expect(page).toContain('@media screen{body{padding:17mm 18mm')
+expect(page.indexOf('@media screen')).toBeLessThan(page.indexOf('</head>'))
+expect(m.previewDoc('<p>no head</p>')).toContain('@media screen')
+expect(m.previewDoc('')).toBe('')
+console.log('preview keeps the A4 margins: OK')
+
+// Status badge colour for the documents table (the shared AdminBadge variants).
+expect(m.statusVariant(doc, '2026-03-10')).toBe('warning') // issued, part paid
+expect(m.statusVariant(doc, '2026-03-20')).toBe('danger') // overdue
+expect(m.statusVariant({ ...doc, paidSen: 9000 }, '2026-03-20')).toBe('success') // paid after credit
+expect(m.statusVariant({ ...doc, paidSen: 0 }, '2026-03-10')).toBe('info')
+expect(m.statusVariant({ ...doc, status: 'draft' }, '2026-03-10')).toBe('neutral')
+expect(m.statusVariant({ ...doc, status: 'void' }, '2026-03-10')).toBe('danger')
+expect(m.statusVariant({ ...doc, kind: 'quotation', status: 'sent' }, '2026-03-10')).toBe('info')
+expect(m.statusVariant({ ...doc, kind: 'quotation', status: 'accepted' }, '2026-03-10')).toBe('success')
+expect(m.statusVariant({ ...doc, kind: 'quotation', status: 'rejected' }, '2026-03-10')).toBe('danger')
+console.log('status badge colours: OK')

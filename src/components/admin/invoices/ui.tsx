@@ -6,6 +6,7 @@ import { setupFormGuard } from '../../../lib/form-guard'
 import { afterConfirmedWrite } from '../../../lib/invoice-entity-retry'
 import { singleFlight } from '../../../lib/invoice-single-flight'
 import { AiChat } from '../ai-chat/AiChat'
+import { previewDoc } from '../../../lib/invoice-editor'
 
 /** A compact secondary button (toolbars, rows beside inputs). */
 export function Action({ children, onClick, disabled, danger, label }: { children: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean; label?: string }) {
@@ -136,8 +137,9 @@ export function useAi() {
 const A4 = { w: 794, h: 1123 } // CSS px at 96 dpi
 
 /** The document as a small A4 page (sandboxed, no scripts); click to see it full size. */
-export function MiniPreview({ html, width = 300, note }: { html: string; width?: number; note?: string }) {
+export function MiniPreview({ html: raw, width = 300, note }: { html: string; width?: number; note?: string }) {
     const [big, setBig] = useState(false)
+    const html = previewDoc(raw)
     const scale = width / A4.w
     return (
         <div className="space-y-1">

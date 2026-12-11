@@ -19,6 +19,7 @@ import {
     Inbox,
     Search,
 } from "lucide-react";
+import { isRowClick } from "../../lib/table-row-click";
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
@@ -30,6 +31,8 @@ interface DataTableProps<TData, TValue> {
     /** Shown in the empty state, e.g. "No projects yet". */
     emptyTitle?: string;
     emptyDescription?: string;
+    /** Open a row by clicking anywhere on it (links and buttons inside keep their own click). */
+    onRowClick?: (row: TData) => void;
 }
 
 const checkboxClass =
@@ -49,6 +52,7 @@ export function DataTable<TData, TValue>({
     filters,
     emptyTitle = "Nothing here yet",
     emptyDescription = "Records you create will show up in this list.",
+    onRowClick,
 }: DataTableProps<TData, TValue>) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [globalFilter, setGlobalFilter] = useState("");
@@ -247,11 +251,11 @@ export function DataTable<TData, TValue>({
                             rows.map((row) => (
                                 <tr
                                     key={row.id}
-                                    className={
-                                        row.getIsSelected()
+                                    onClick={onRowClick && ((event) => isRowClick(event.target as Element) && onRowClick(row.original))}
+                                    className={`${onRowClick ? "cursor-pointer " : ""}${row.getIsSelected()
                                             ? "bg-sky-500/5"
                                             : "transition-colors hover:bg-gray-950/2 dark:hover:bg-white/2"
-                                    }
+                                        }`}
                                 >
                                     {row.getVisibleCells().map((cell) => (
                                         <td
@@ -288,7 +292,11 @@ export function DataTable<TData, TValue>({
                                 (cell) => cell !== primary && cell !== actions,
                             );
                             return (
-                                <li key={row.id} className="px-4 py-3.5">
+                                <li
+                                    key={row.id}
+                                    onClick={onRowClick && ((event) => isRowClick(event.target as Element) && onRowClick(row.original))}
+                                    className={`px-4 py-3.5 ${onRowClick ? "cursor-pointer active:bg-gray-950/2 dark:active:bg-white/2" : ""}`}
+                                >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex-1">
                                             {primary &&

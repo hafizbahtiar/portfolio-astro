@@ -1,4 +1,5 @@
 ---
+import { Plus } from "lucide-react";
 import PrivateLayout from "../../../layouts/PrivateLayout.astro";
 import AdminPageHeader from "../../../components/admin/AdminPageHeader.astro";
 import { InvoicesList } from "../../../components/admin/invoices/InvoicesList";
@@ -9,7 +10,24 @@ import { InvoicesList } from "../../../components/admin/invoices/InvoicesList";
     <AdminPageHeader
       title="Invois"
       description="Sebut harga, invois, bayaran, perbelanjaan dan klien."
-    />
+    >
+      <div slot="actions" class="flex flex-wrap gap-2">
+        <a
+          href="/admin/invoices/new?kind=quotation"
+          class="admin-btn admin-btn-primary"
+        >
+          <Plus className="w-4 h-4" />
+          Sebut harga
+        </a>
+        <a
+          href="/admin/invoices/new?kind=invoice"
+          class="admin-btn admin-btn-secondary"
+        >
+          <Plus className="w-4 h-4" />
+          Invois
+        </a>
+      </div>
+    </AdminPageHeader>
     <InvoicesList client:only="react" />
   </div>
 </PrivateLayout>
