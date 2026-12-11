@@ -215,7 +215,7 @@ export function ExpensesPanel({ onDirty, onChanged }: { onDirty: (dirty: boolean
                             Hantar gambar resit kepada bot Telegram pemilik - AI akan cadangkan kad Apply dengan gambar dilampirkan.
                         </p>
                     </div>
-                    <DataTable columns={columns} data={data.items} emptyTitle="Belum ada perbelanjaan" />
+                    <DataTable locale="ms" columns={columns} data={data.items} emptyTitle="Belum ada perbelanjaan" />
                 </>
             )}
         </section>

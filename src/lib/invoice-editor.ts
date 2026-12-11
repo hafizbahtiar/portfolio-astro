@@ -1,6 +1,7 @@
 // Pure helpers shared by the invoice pages (list, document, editor): blank records, line order, the editor's input
 // from a saved document and its unsaved check, list labels, search and the list tab in the URL.
-import type { Business, Client, DocKind, Invoice, InvoiceInput, Line, Product } from './invoices'
+import type { Business, Client, Discount, DocKind, Invoice, InvoiceInput, Line, Product } from './invoices'
+import { percentOfSen } from './invoice-money'
 
 export const emptyBusiness: Business = { name: '', registrationNo: '', address: '', email: '', phone: '', bankName: '', bankAccountName: '', bankAccountNo: '' }
 export const emptyClient: Client = { name: '', registrationNo: '', address: '', contactPerson: '', email: '', phone: '', notes: '', archived: 0 }
@@ -52,20 +53,24 @@ export const pickClient = (c: Client): Client => ({
 const pickLine = (l: Line): Line => ({
     id: l.id, parentId: l.parentId, type: l.type, title: l.title, description: l.description, quantityMilli: l.quantityMilli, unitPriceSen: l.unitPriceSen,
 })
+const pickDiscount = (d: Discount): Discount => ({ label: d.label, type: d.type, value: d.value })
+/** Each discount's amount in sen: a percent is always of the subtotal (never compounded), half-up per row - as the server. */
+export const discountAmounts = (subtotalSen: number, discounts: Discount[]) =>
+    discounts.map((d) => (d.type === 'percent' ? percentOfSen(subtotalSen, d.value) : d.value))
 const content = (v: InvoiceInput) =>
-    JSON.stringify([v.kind, v.validUntil, v.businessId, v.clientId, v.business, v.client, v.issueDate, v.dueDate, v.notes,
-    v.paymentInstructions, v.discountType, v.discountValue, v.lines.map(pickLine)])
+    JSON.stringify([v.kind, v.validUntil, v.businessId, v.clientId, v.business, v.client, v.issueDate, v.dueDate, v.title ?? '', v.notes,
+    v.paymentInstructions, v.discounts.map(pickDiscount), v.lines.map(pickLine)])
 
 export const newDraft = (kind: DocKind = 'invoice'): InvoiceInput => ({
     kind, validUntil: null, businessId: null, clientId: null, business: emptyBusiness, client: emptyClient, issueDate: null,
-    dueDate: null, notes: '', paymentInstructions: '', discountType: 'fixed', discountValue: 0, lines: [], reason: '',
+    dueDate: null, title: '', notes: '', paymentInstructions: '', discounts: [], lines: [], reason: '',
     version: 1, requestKey: crypto.randomUUID(),
 })
 /** A saved document as the editor's input (also what the preview of a saved document renders). */
 export const toInput = (x: Invoice): InvoiceInput => ({
     kind: x.kind, validUntil: x.validUntil, businessId: x.businessId, clientId: x.clientId, business: pickBusiness(x.business),
-    client: pickClient(x.client), issueDate: x.issueDate, dueDate: x.dueDate, notes: x.notes, paymentInstructions: x.paymentInstructions,
-    discountType: x.discountType, discountValue: x.discountValue, lines: inPrintOrder(x.lines.map(pickLine)), reason: '', version: x.version,
+    client: pickClient(x.client), issueDate: x.issueDate, dueDate: x.dueDate, title: x.title ?? '', notes: x.notes, paymentInstructions: x.paymentInstructions,
+    discounts: (x.discounts ?? []).map(pickDiscount), lines: inPrintOrder(x.lines.map(pickLine)), reason: '', version: x.version,
 })
 /** Unsaved: the form differs from the saved document (or from a blank draft of its kind). */
 export const isDirty = (editing: InvoiceInput, saved: Invoice | null) => content(editing) !== content(saved ? toInput(saved) : newDraft(editing.kind))

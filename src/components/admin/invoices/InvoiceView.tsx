@@ -161,6 +161,7 @@ export function InvoiceView({ id }: { id: number }) {
                             <div className="admin-card">
                                 <dl className="divide-y divide-gray-950/5 dark:divide-white/10">
                                     <Row label="Klien">{doc.client?.name || '-'}</Row>
+                                    {doc.title && <Row label="Tajuk">{doc.title}</Row>}
                                     <Row label="Syarikat">{doc.business?.name || '-'}</Row>
                                     <Row label="Tarikh">{doc.issueDate || '-'}</Row>
                                     {doc.kind === 'quotation' ? <Row label="Sah sehingga">{doc.validUntil || '-'}</Row> : <Row label="Tarikh akhir">{doc.dueDate || '-'}</Row>}

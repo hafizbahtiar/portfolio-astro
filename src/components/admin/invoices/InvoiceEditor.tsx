@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react'
 import { Select } from '../../ui/Select'
 import { rm } from '../../../lib/money'
-import { decimalToUnits, lineAmountSen, percentOfSen } from '../../../lib/invoice-money'
+import { decimalToUnits, lineAmountSen } from '../../../lib/invoice-money'
 import { afterConfirmedWrite } from '../../../lib/invoice-entity-retry'
 import { confirmPossibleDraft } from '../../../lib/invoice-draft-retry'
 import { confirmDialog } from '../../../lib/admin-ui'
-import { addChild, blankLine, canEdit, docLabel, inPrintOrder, isDirty, moveLine, newDraft, pickBusiness, pickClient, toInput, viewUrl } from '../../../lib/invoice-editor'
-import { invoicesService as api, type Invoice, type InvoiceInput, type InvoiceList, type Line, type Product } from '../../../lib/invoices'
+import { addChild, blankLine, canEdit, discountAmounts, docLabel, inPrintOrder, isDirty, moveLine, newDraft, pickBusiness, pickClient, toInput, viewUrl } from '../../../lib/invoice-editor'
+import { MAX_DISCOUNTS, invoicesService as api, type Discount, type Invoice, type InvoiceInput, type InvoiceList, type Line, type Product } from '../../../lib/invoices'
 import { kindLabel } from './FlowCards'
 import { Text } from './fields'
 import { Action, ErrorNote, MiniPreview, Primary, Tabs, goWithFlash, useAi, useRun, useUnsavedGuard } from './ui'
@@ -88,7 +88,9 @@ export function InvoiceEditor({ id, kind }: { id?: number; kind?: 'quotation' | 
         set({ lines: [...inPrintOrder(e.lines), line, ...children] })
     }
     const subtotal = e.lines.reduce((n, l) => n + (l.type === 'charge' ? lineAmountSen(l.quantityMilli || 0, l.unitPriceSen || 0) : 0), 0)
-    const discount = e.discountType === 'percent' ? percentOfSen(subtotal, e.discountValue) : e.discountValue
+    const amounts = discountAmounts(subtotal, e.discounts)
+    const discount = amounts.reduce((n, x) => n + x, 0)
+    const setDiscount = (i: number, patch: Partial<Discount>) => set({ discounts: e.discounts.map((d, j) => (j === i ? { ...d, ...patch } : d)) })
     const depositCredit = current?.billing === 'balance' ? current.depositCreditSen : 0
     const needsReason = current?.status === 'issued' || current?.status === 'sent'
     const charges = e.lines.filter((l) => l.type === 'charge').length
@@ -130,6 +132,10 @@ export function InvoiceEditor({ id, kind }: { id?: number; kind?: 'quotation' | 
                         <Tabs label="Bahagian borang" tabs={tabs} value={tab} onChange={setTab} />
                         {tab === 'details' && (
                             <div className="grid gap-4 md:grid-cols-2">
+                                <div className="admin-card space-y-1 md:col-span-2">
+                                    <Text label="Tajuk" value={e.title} onChange={(v) => set({ title: v })} />
+                                    <p className="text-xs text-gray-500">Pilihan, contoh "Pembangunan website syarikat". Dicetak di bawah butiran klien sebagai perkara dokumen.</p>
+                                </div>
                                 <div className="admin-card space-y-3">
                                     <h3 className="admin-card-title">Daripada (syarikat anda)</h3>
                                     <Select label="Pilih syarikat" value={e.businessId || ''} options={data.businesses.map((x) => ({ value: x.id!, label: x.name }))}
@@ -214,15 +220,32 @@ export function InvoiceEditor({ id, kind }: { id?: number; kind?: 'quotation' | 
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="admin-card space-y-3">
                                     <h3 className="admin-card-title">Diskaun</h3>
-                                    <div className="grid items-end gap-3 sm:grid-cols-2">
-                                        <Select label="Jenis diskaun" value={e.discountType} options={[{ value: 'fixed', label: 'Jumlah (RM)' }, { value: 'percent', label: 'Peratus (%)' }]}
-                                            onChange={(v) => set({ discountType: v as 'fixed' | 'percent', discountValue: 0 })} />
-                                        <Text label={e.discountType === 'fixed' ? 'Diskaun (RM)' : 'Diskaun (%)'} type="number" currency={e.discountType === 'fixed'} step="0.01"
-                                            value={e.discountValue / 100} onChange={(v) => set({ discountValue: parseRM(v) })} />
-                                    </div>
+                                    {!e.discounts.length && <p className="text-sm text-gray-500">Tiada diskaun.</p>}
+                                    {e.discounts.map((d, i) => (
+                                        <div key={i} className="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                                            <div className="flex items-center">
+                                                <span className="text-xs font-semibold tracking-wide text-gray-500 uppercase">Diskaun {i + 1}</span>
+                                                <span className="ml-2 text-xs text-gray-500">- {rm(amounts[i])}</span>
+                                                <span className="ml-auto"><Action danger label={`Buang diskaun ${i + 1}`} onClick={() => set({ discounts: e.discounts.filter((_, j) => j !== i) })}>Buang</Action></span>
+                                            </div>
+                                            <Text label="Label diskaun" value={d.label} onChange={(v) => setDiscount(i, { label: v })} />
+                                            <div className="grid items-end gap-3 sm:grid-cols-2">
+                                                <Select label="Jenis" value={d.type} options={[{ value: 'fixed', label: 'Jumlah (RM)' }, { value: 'percent', label: 'Peratus (%) daripada subtotal' }]}
+                                                    onChange={(v) => setDiscount(i, { type: v as Discount['type'], value: 0 })} />
+                                                <Text label={d.type === 'fixed' ? 'Nilai (RM)' : 'Nilai (%)'} type="number" currency={d.type === 'fixed'} step="0.01"
+                                                    value={d.value / 100} onChange={(v) => setDiscount(i, { value: parseRM(v) })} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {e.discounts.length < MAX_DISCOUNTS && (
+                                        <Action onClick={() => set({ discounts: [...e.discounts, { label: '', type: 'fixed', value: 0 }] })}>+ Diskaun</Action>
+                                    )}
+                                    <p className="text-xs text-gray-500">Label pilihan, contoh "Diskaun khas"; kosong = "Diskaun". Setiap peratus dikira daripada subtotal. Maksimum {MAX_DISCOUNTS}.</p>
                                     <dl className="space-y-1 text-sm">
                                         <div className="flex justify-between"><dt>Subtotal</dt><dd>{rm(subtotal)}</dd></div>
-                                        <div className="flex justify-between"><dt>Diskaun</dt><dd>- {rm(discount)}</dd></div>
+                                        {e.discounts.map((d, i) => (
+                                            <div key={i} className="flex justify-between"><dt>{d.label || 'Diskaun'}{d.type === 'percent' ? ` (${d.value / 100}%)` : ''}</dt><dd>- {rm(amounts[i])}</dd></div>
+                                        ))}
                                         {depositCredit > 0 && <div className="flex justify-between"><dt>Tolak deposit</dt><dd>- {rm(depositCredit)}</dd></div>}
                                         <div className="flex justify-between border-t border-gray-950/5 pt-1 font-semibold dark:border-white/10"><dt>Jumlah</dt><dd>{rm(subtotal - discount - depositCredit)}</dd></div>
                                     </dl>

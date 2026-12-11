@@ -12,7 +12,7 @@ import { LIST_TABS, STATUS_LABEL, balanceSen, canEdit, docLabel, editUrl, listTa
 import { invoicesService as api, type BillingSummary, type DocKind, type Invoice, type InvoiceList } from '../../../lib/invoices'
 import { ExpensesPanel } from './ExpensesPanel'
 import { BusinessTab, CatalogTab, ClientsTab } from './EntityTabs'
-import { FlowGuide, NextStepChip, StatusGuide, SummaryCard, kindLabel } from './FlowCards'
+import { ActionPanel, FlowGuide, NextStepChip, StatusGuide, SummaryCard, askText, kindLabel } from './FlowCards'
 import { ErrorNote, Tabs, useAi, useRun, useUnsavedGuard } from './ui'
 
 const KINDS = [
@@ -121,8 +121,16 @@ export function InvoicesList() {
             {ai.wrap(
                 <>
                     <Tabs label="Bahagian invois" tabs={LIST_TABS.map((t) => ({ ...t, count: t.id === 'documents' ? due : 0 }))} value={tab} onChange={(t) => void setTab(t)} />
+                    {tab === 'documents' && due > 0 && (
+                        <details className="group">
+                            <summary className="cursor-pointer text-sm font-medium text-amber-700 dark:text-amber-400">Perlu tindakan ({due}) - buka senarai</summary>
+                            <div className="mt-3">
+                                <ActionPanel docs={all} onOpen={(id) => { location.href = viewUrl(id) }} onAsk={(x) => ai.ask(askText(x))} />
+                            </div>
+                        </details>
+                    )}
                     {tab === 'documents' && (
-                        <DataTable columns={columns} data={docs} isLoading={!data} onRowClick={(r) => { location.href = viewUrl(r.id) }}
+                        <DataTable columns={columns} data={docs} locale="ms" isLoading={!data} onRowClick={(r) => { location.href = viewUrl(r.id) }}
                             emptyTitle="Tiada dokumen" emptyDescription="Mula dengan butang Sebut harga di atas."
                             filters={<>
                                 <Select ariaLabel="Tapis ikut jenis" className="w-40" value={kind} options={KINDS} onChange={(v) => setKind(v as 'all' | DocKind)} />

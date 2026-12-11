@@ -16,7 +16,7 @@ const doc = {
     id: 7, kind: 'invoice', billing: 'full', status: 'issued', invoiceNo: 'INV-2026-0001', version: 2, validUntil: null,
     businessId: 1, clientId: 2, business: { name: 'B', registrationNo: '', address: '', email: '', phone: '', bankName: '', bankAccountName: '', bankAccountNo: '', id: 1, logoKey: null },
     client: { name: 'Klien A', registrationNo: '', address: '', contactPerson: '', email: '', phone: '', notes: '', archived: 0, id: 2 },
-    issueDate: '2026-03-01', dueDate: '2026-03-15', notes: '', paymentInstructions: '', discountType: 'fixed', discountValue: 0,
+    issueDate: '2026-03-01', dueDate: '2026-03-15', notes: '', paymentInstructions: '', discounts: [],
     lines: [line('B'), line('a1', 'A'), line('A', null, 'group')], totalSen: 10000, paidSen: 2500, creditedSen: 1000,
 } as any
 const input = m.toInput(doc)
@@ -81,3 +81,36 @@ expect(m.statusVariant({ ...doc, kind: 'quotation', status: 'sent' }, '2026-03-1
 expect(m.statusVariant({ ...doc, kind: 'quotation', status: 'accepted' }, '2026-03-10')).toBe('success')
 expect(m.statusVariant({ ...doc, kind: 'quotation', status: 'rejected' }, '2026-03-10')).toBe('danger')
 console.log('status badge colours: OK')
+
+// The list page keeps the "Perlu tindakan" alerts (open + Tanya AI) above the documents table.
+const listSrc = await Bun.file(`${import.meta.dir}/../src/components/admin/invoices/InvoicesList.tsx`).text()
+expect(listSrc).toContain('<ActionPanel')
+expect(listSrc).toContain('locale="ms"')
+const tableSrc = await Bun.file(`${import.meta.dir}/../src/components/ui/DataTable.tsx`).text()
+for (const label of ['Memuatkan…', 'Cari…', 'Halaman sebelumnya', 'Halaman seterusnya']) expect(tableSrc).toContain(label)
+expect(tableSrc).toContain('Tiada padanan')
+// Every table on the invoice pages speaks Malay, not only the documents list.
+for (const file of ['EntityTabs.tsx', 'ExpensesPanel.tsx']) {
+    const src = await Bun.file(`${import.meta.dir}/../src/components/admin/invoices/${file}`).text()
+    expect(src.match(/<DataTable /g)?.length, file).toBe(src.match(/<DataTable [^>]*locale="ms"/g)?.length)
+}
+console.log('list keeps Perlu tindakan: OK')
+
+// Title and discounts: carried from a saved document (a saved row's amountSen is not part of the input), counted as
+// unsaved changes, blank on a new draft; each percent is of the subtotal, half-up per row; the editor has the fields.
+const titled = { ...doc, title: 'Laman web', discounts: [{ label: 'Diskaun khas', type: 'percent', value: 1000, amountSen: 1000 }, { label: '', type: 'fixed', value: 500, amountSen: 500 }] }
+const titledInput = m.toInput(titled)
+expect(titledInput.title).toBe('Laman web')
+expect(titledInput.discounts).toEqual([{ label: 'Diskaun khas', type: 'percent', value: 1000 }, { label: '', type: 'fixed', value: 500 }])
+expect(m.isDirty(titledInput, titled)).toBe(false)
+expect(m.isDirty({ ...titledInput, title: 'Lain' }, titled)).toBe(true)
+expect(m.isDirty({ ...titledInput, discounts: titledInput.discounts.slice(1) }, titled)).toBe(true)
+expect(m.isDirty({ ...titledInput, discounts: [{ ...titledInput.discounts[0], label: 'Lain' }, titledInput.discounts[1]] }, titled)).toBe(true)
+expect([m.newDraft().title, m.newDraft().discounts]).toEqual(['', []])
+expect(m.discountAmounts(333, [{ label: '', type: 'percent', value: 1500 }, { label: '', type: 'percent', value: 1500 }, { label: '', type: 'fixed', value: 7 }])).toEqual([50, 50, 7])
+expect(m.discountAmounts(10000, [{ label: '', type: 'percent', value: 1000 }, { label: '', type: 'percent', value: 1000 }])).toEqual([1000, 1000]) // never compounded
+const editorSrc = await Bun.file(`${import.meta.dir}/../src/components/admin/invoices/InvoiceEditor.tsx`).text()
+expect(editorSrc).toContain('label="Tajuk"')
+expect(editorSrc).toContain('label="Label diskaun"')
+expect(editorSrc).toContain('+ Diskaun')
+console.log('title + discount rows in the editor: OK')

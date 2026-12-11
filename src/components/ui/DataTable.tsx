@@ -25,6 +25,7 @@ interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
     data: TData[];
     isLoading?: boolean;
+    locale?: "en" | "ms";
     enableRowSelection?: boolean;
     /** Extra controls rendered next to the search field (e.g. column filters). */
     filters?: ReactNode;
@@ -48,6 +49,7 @@ export function DataTable<TData, TValue>({
     columns,
     data,
     isLoading = false,
+    locale = "en",
     enableRowSelection = false,
     filters,
     emptyTitle = "Nothing here yet",
@@ -131,7 +133,7 @@ export function DataTable<TData, TValue>({
                 <Inbox className="h-5 w-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-medium text-gray-950 dark:text-white">
-                {globalFilter ? "No matching results" : emptyTitle}
+                {globalFilter ? (locale === "ms" ? "Tiada padanan" : "No matching results") : emptyTitle}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
                 {globalFilter
@@ -144,7 +146,7 @@ export function DataTable<TData, TValue>({
     const loadingState = (
         <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-gray-500 dark:text-gray-400">
             <span className="terminal-loader" aria-hidden="true" />
-            <p className="text-sm">Loading…</p>
+            <p className="text-sm">{locale === "ms" ? "Memuatkan…" : "Loading…"}</p>
         </div>
     );
 
@@ -160,7 +162,7 @@ export function DataTable<TData, TValue>({
                         />
                         <input
                             type="search"
-                            placeholder="Search…"
+                            placeholder={locale === "ms" ? "Cari…" : "Search…"}
                             value={globalFilter ?? ""}
                             onChange={(event) => setGlobalFilter(event.target.value)}
                             className="field pl-9"
@@ -172,10 +174,10 @@ export function DataTable<TData, TValue>({
 
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
                     <span className="whitespace-nowrap text-xs text-gray-500 tabular-nums dark:text-gray-400">
-                        {totalRows} {totalRows === 1 ? "record" : "records"}
+                        {totalRows} {locale === "ms" ? "rekod" : totalRows === 1 ? "record" : "records"}
                     </span>
                     <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                        Show
+                        {locale === "ms" ? "Papar" : "Show"}
                         <span className="relative">
                             <select
                                 value={pageSize}
@@ -253,8 +255,8 @@ export function DataTable<TData, TValue>({
                                     key={row.id}
                                     onClick={onRowClick && ((event) => isRowClick(event.target as Element) && onRowClick(row.original))}
                                     className={`${onRowClick ? "cursor-pointer " : ""}${row.getIsSelected()
-                                            ? "bg-sky-500/5"
-                                            : "transition-colors hover:bg-gray-950/2 dark:hover:bg-white/2"
+                                        ? "bg-sky-500/5"
+                                        : "transition-colors hover:bg-gray-950/2 dark:hover:bg-white/2"
                                         }`}
                                 >
                                     {row.getVisibleCells().map((cell) => (
@@ -347,7 +349,7 @@ export function DataTable<TData, TValue>({
                 <p className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
                     {selectedCount > 0 && (
                         <span className="mr-3 font-medium text-sky-600 dark:text-sky-400">
-                            {selectedCount} selected
+                            {selectedCount} {locale === "ms" ? "dipilih" : "selected"}
                         </span>
                     )}
                     {totalRows > 0 ? (
@@ -355,19 +357,19 @@ export function DataTable<TData, TValue>({
                             <span className="font-medium text-gray-950 dark:text-white">
                                 {rangeStart}–{rangeEnd}
                             </span>{" "}
-                            of {totalRows}
+                            {locale === "ms" ? "daripada" : "of"} {totalRows}
                         </>
                     ) : (
-                        "0 of 0"
+                        locale === "ms" ? "0 daripada 0" : "0 of 0"
                     )}
                 </p>
                 <div className="flex items-center gap-1.5">
                     <span className="mr-1 hidden text-xs text-gray-500 dark:text-gray-400 tabular-nums sm:inline">
-                        Page {pageIndex + 1} / {pageCount}
+                        {locale === "ms" ? "Halaman" : "Page"} {pageIndex + 1} / {pageCount}
                     </span>
                     <button
                         type="button"
-                        aria-label="Previous page"
+                        aria-label={locale === "ms" ? "Halaman sebelumnya" : "Previous page"}
                         className="inline-flex size-8 items-center justify-center rounded-full text-gray-600 ring-1 ring-gray-950/10 ring-inset transition-colors hover:bg-gray-950/3 hover:text-gray-950 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:ring-white/15 dark:hover:bg-white/5 dark:hover:text-white"
                         onClick={() => table.previousPage()}
                         disabled={!table.getCanPreviousPage()}
@@ -376,7 +378,7 @@ export function DataTable<TData, TValue>({
                     </button>
                     <button
                         type="button"
-                        aria-label="Next page"
+                        aria-label={locale === "ms" ? "Halaman seterusnya" : "Next page"}
                         className="inline-flex size-8 items-center justify-center rounded-full text-gray-600 ring-1 ring-gray-950/10 ring-inset transition-colors hover:bg-gray-950/3 hover:text-gray-950 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:ring-white/15 dark:hover:bg-white/5 dark:hover:text-white"
                         onClick={() => table.nextPage()}
                         disabled={!table.getCanNextPage()}

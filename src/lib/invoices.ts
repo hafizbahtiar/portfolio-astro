@@ -103,10 +103,12 @@ export type Invoice = {
     clientId: number | null
     business: Business
     client: Client
+    /** Optional subject line printed under the client. */
+    title: string
     notes: string
     paymentInstructions: string
-    discountType: 'fixed' | 'percent'
-    discountValue: number
+    /** Up to 5 rows, each with the amount the server worked out (every percent of the subtotal). */
+    discounts: (Discount & { amountSen: number })[]
     subtotalSen: number
     discountSen: number
     totalSen: number
@@ -133,13 +135,15 @@ export type InvoiceInput = Pick<
     | 'client'
     | 'issueDate'
     | 'dueDate'
+    | 'title'
     | 'notes'
     | 'paymentInstructions'
-    | 'discountType'
-    | 'discountValue'
     | 'lines'
     | 'version'
-> & { reason: string; requestKey?: string }
+> & { discounts: Discount[]; reason: string; requestKey?: string }
+/** One discount row: label (empty prints "Diskaun"), fixed sen or percent basis points. */
+export type Discount = { label: string; type: 'fixed' | 'percent'; value: number }
+export const MAX_DISCOUNTS = 5
 export type InvoiceList = {
     businesses: Business[]
     clients: Client[]

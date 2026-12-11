@@ -99,7 +99,7 @@ export function ClientsTab({ data, busy, run, onDirty, mayLeave }: Props) {
     return (
         <div className="space-y-4">
             <NewButton label="Klien baru" onClick={() => void edit({ ...emptyClient })} />
-            <DataTable columns={columns} data={byArchive(data?.clients ?? [], show)} isLoading={!data} onRowClick={(c) => void edit(c)}
+            <DataTable locale="ms" columns={columns} data={byArchive(data?.clients ?? [], show)} isLoading={!data} onRowClick={(c) => void edit(c)}
                 emptyTitle="Belum ada klien" emptyDescription="Klien yang disimpan boleh dipilih dalam sebut harga dan invois."
                 filters={<Select ariaLabel="Tapis ikut status" className="w-36" value={show} options={ARCHIVE} onChange={(v) => setShow(String(v))} />} />
         </div>
@@ -191,7 +191,7 @@ export function BusinessTab({ data, busy, run, onDirty, mayLeave }: Props) {
         <div className="space-y-4">
             <InvoiceAiSwitch />
             <NewButton label="Syarikat baru" onClick={() => void edit({ ...emptyBusiness })} />
-            <DataTable columns={columns} data={data?.businesses ?? []} isLoading={!data} onRowClick={(b) => void edit(b)}
+            <DataTable locale="ms" columns={columns} data={data?.businesses ?? []} isLoading={!data} onRowClick={(b) => void edit(b)}
                 emptyTitle="Belum ada profil syarikat" emptyDescription="Nama, alamat dan bank anda yang dicetak pada setiap dokumen." />
         </div>
     )
@@ -264,7 +264,7 @@ export function CatalogTab({ data, busy, run, onDirty, mayLeave }: Props) {
     return (
         <div className="space-y-4">
             <NewButton label="Produk / servis baru" onClick={() => void edit({ ...emptyProduct, children: [] })} />
-            <DataTable columns={columns} data={products} isLoading={!data} onRowClick={(p) => void edit(p)}
+            <DataTable locale="ms" columns={columns} data={products} isLoading={!data} onRowClick={(p) => void edit(p)}
                 emptyTitle="Katalog kosong" emptyDescription="Produk dan servis yang disimpan boleh ditambah ke dokumen dengan satu klik."
                 filters={<>
                     <Select ariaLabel="Tapis ikut kumpulan" className="w-44" value={group}
