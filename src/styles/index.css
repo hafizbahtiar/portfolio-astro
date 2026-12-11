@@ -418,6 +418,11 @@ html[data-theme-switching]::view-transition-new(root) {
         @apply text-gray-950 ring-1 ring-gray-950/10 ring-inset hover:bg-gray-950/2.5 dark:text-white dark:ring-white/15 dark:hover:bg-white/5;
     }
 
+    /* Compact: toolbars and rows next to inputs (pair the row with items-end). */
+    .admin-btn-sm {
+        @apply min-h-8 px-3 py-1 text-xs/5;
+    }
+
     .admin-btn-danger {
         @apply text-red-600 ring-1 ring-red-500/30 ring-inset hover:bg-red-500/10 dark:text-red-400;
     }
@@ -1023,6 +1028,7 @@ html[data-astro-transition] [data-showcase-app]+.line-y>h1 {
 html:not([data-salinan]) .offline-copy {
     display: none;
 }
+
 /* Section titles below lg: the text fills in from grey as it scrolls up the screen,
    with a sky edge. Scroll-driven CSS, so phones load no JS for it; browsers without
    view() timelines and reduced motion get plain text. */
@@ -1039,12 +1045,14 @@ html:not([data-salinan]) .offline-copy {
                 animation-timeline: view();
                 animation-range: cover 10% cover 45%;
             }
+
             .dark .text-reveal {
                 --reveal-on: var(--color-white);
                 --reveal-off: var(--color-gray-700);
             }
         }
     }
+
     @keyframes text-reveal {
         to {
             background-position: 0 0;
@@ -1062,6 +1070,7 @@ html:not([data-salinan]) .offline-copy {
         background-color: var(--color-gray-400);
         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
     }
+
     input[type="search"]::-webkit-search-cancel-button:hover {
         background-color: var(--color-gray-600);
     }

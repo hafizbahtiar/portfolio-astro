@@ -1,15 +1,15 @@
 ---
 import PrivateLayout from "../../../layouts/PrivateLayout.astro";
 import AdminPageHeader from "../../../components/admin/AdminPageHeader.astro";
-import { InvoicesManager } from "../../../components/admin/invoices/InvoicesManager";
+import { InvoicesList } from "../../../components/admin/invoices/InvoicesList";
 ---
 
-<PrivateLayout title="Invoices">
+<PrivateLayout title="Invois">
   <div class="space-y-6">
     <AdminPageHeader
-      title="Invoices"
-      description="Manage clients, products, invoices and payments."
+      title="Invois"
+      description="Sebut harga, invois, bayaran, perbelanjaan dan klien."
     />
-    <InvoicesManager client:only="react" />
+    <InvoicesList client:only="react" />
   </div>
 </PrivateLayout>

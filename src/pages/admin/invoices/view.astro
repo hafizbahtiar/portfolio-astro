@@ -1,0 +1,18 @@
+---
+import PrivateLayout from "../../../layouts/PrivateLayout.astro";
+import { InvoiceView } from "../../../components/admin/invoices/InvoiceView";
+
+const idParam = Astro.url.searchParams.get("id");
+const id = idParam && /^\d+$/.test(idParam) ? Number(idParam) : undefined;
+---
+
+<PrivateLayout title="Dokumen invois">
+  {id != null ? (
+    <InvoiceView client:only="react" id={id} />
+  ) : (
+    <p class="admin-help">
+      Id dokumen tiada atau tidak sah.{" "}
+      <a href="/admin/invoices">Kembali ke senarai</a>
+    </p>
+  )}
+</PrivateLayout>

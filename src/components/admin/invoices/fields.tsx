@@ -21,6 +21,7 @@ export function Text({
     required = false,
     step,
     currency = false,
+    multiline = false,
 }: {
     label: string
     value: string | number
@@ -29,6 +30,8 @@ export function Text({
     required?: boolean
     step?: string
     currency?: boolean
+    /** A textarea: line breaks kept (addresses). */
+    multiline?: boolean
 }) {
     const [raw, setRaw] = useState(String(value))
     const [focused, setFocused] = useState(false)
@@ -89,6 +92,12 @@ export function Text({
                         }
                     }}
                 />
+            </Field>
+        )
+    if (multiline)
+        return (
+            <Field label={label}>
+                <textarea className={field} rows={3} value={value} required={required} onChange={(e) => onChange(e.target.value)} />
             </Field>
         )
     return (

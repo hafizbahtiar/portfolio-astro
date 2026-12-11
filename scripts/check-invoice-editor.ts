@@ -1,0 +1,63 @@
+// Invoice pages (list / document / editor): the pure helpers they share. Line order, the editor's input from a saved
+// document and its unsaved check, list labels, search and the tab in the URL.
+import { expect } from 'bun:test'
+const m = await import('../src/lib/invoice-editor.ts')
+
+// Lines: a subitem goes at the end of its own group; ↑ ↓ move within the level, a group carries its subitems.
+const line = (id: string, parentId: string | null = null, type: 'charge' | 'group' = 'charge') =>
+    ({ id, parentId, type, title: id, description: '', quantityMilli: 1000, unitPriceSen: 100 })
+const lines = [line('A', null, 'group'), line('a1', 'A'), line('B')]
+expect(m.addChild(lines, line('a2', 'A')).map((l) => l.id)).toEqual(['A', 'a1', 'a2', 'B'])
+expect(m.moveLine(lines, 'B', -1).map((l) => l.id)).toEqual(['B', 'A', 'a1'])
+expect(m.moveLine(m.addChild(lines, line('a2', 'A')), 'a2', -1).map((l) => l.id)).toEqual(['A', 'a2', 'a1', 'B'])
+
+// A saved document -> the editor's input; unchanged = not dirty, any edit = dirty.
+const doc = {
+    id: 7, kind: 'invoice', billing: 'full', status: 'issued', invoiceNo: 'INV-2026-0001', version: 2, validUntil: null,
+    businessId: 1, clientId: 2, business: { name: 'B', registrationNo: '', address: '', email: '', phone: '', bankName: '', bankAccountName: '', bankAccountNo: '', id: 1, logoKey: null },
+    client: { name: 'Klien A', registrationNo: '', address: '', contactPerson: '', email: '', phone: '', notes: '', archived: 0, id: 2 },
+    issueDate: '2026-03-01', dueDate: '2026-03-15', notes: '', paymentInstructions: '', discountType: 'fixed', discountValue: 0,
+    lines: [line('B'), line('a1', 'A'), line('A', null, 'group')], totalSen: 10000, paidSen: 2500, creditedSen: 1000,
+} as any
+const input = m.toInput(doc)
+expect(input.lines.map((l: any) => l.id)).toEqual(['B', 'A', 'a1'])
+expect(input.version).toBe(2)
+expect(input.reason).toBe('')
+expect(m.isDirty(input, doc)).toBe(false)
+expect(m.isDirty({ ...input, notes: 'x' }, doc)).toBe(true)
+expect(m.isDirty(m.newDraft('quotation'), null)).toBe(false)
+
+// List labels: number or draft id, status with the payment state of an issued invoice, balance after credit + paid.
+expect(m.docLabel(doc)).toBe('INV-2026-0001')
+expect(m.docLabel({ ...doc, invoiceNo: null })).toBe('Draf #7')
+expect(m.balanceSen(doc)).toBe(6500)
+expect(m.balanceSen({ ...doc, kind: 'quotation' })).toBeNull()
+expect(m.statusText(doc, '2026-03-10')).toBe('Dikeluarkan · Separa dibayar')
+expect(m.statusText(doc, '2026-03-20')).toBe('Dikeluarkan · Lewat')
+expect(m.statusText({ ...doc, paidSen: 9000 }, '2026-03-20')).toBe('Dikeluarkan · Dibayar')
+expect(m.statusText({ ...doc, paidSen: 0 }, '2026-03-10')).toBe('Dikeluarkan · Belum dibayar')
+expect(m.statusText({ ...doc, kind: 'quotation', status: 'sent' }, '2026-03-10')).toBe('Dihantar')
+
+// Editable: not void / decided quotations / an issued credit note.
+expect(m.canEdit(doc)).toBe(true)
+expect(m.canEdit({ ...doc, status: 'void' })).toBe(false)
+expect(m.canEdit({ ...doc, kind: 'quotation', status: 'accepted' })).toBe(false)
+expect(m.canEdit({ ...doc, kind: 'credit_note', status: 'issued' })).toBe(false)
+expect(m.canEdit({ ...doc, kind: 'credit_note', status: 'draft' })).toBe(true)
+
+// The list's tab lives in ?tab= (so a link can open "Syarikat"); unknown = documents.
+expect(m.listTab('?tab=business')).toBe('business')
+expect(m.listTab('?tab=nope')).toBe('documents')
+expect(m.listTab('')).toBe('documents')
+console.log('invoice editor helpers: OK')
+
+// Addresses are multi-line (the PDF keeps the lines); a one-line <input> would merge them on any edit.
+const src = (f: string) => Bun.file(`${import.meta.dir}/../src/components/admin/invoices/${f}`).text()
+const fields = await src('fields.tsx')
+expect(fields).toContain('<textarea')
+const editor = await src('InvoiceEditor.tsx')
+expect(editor.split('\n').filter((l) => l.includes('label="Alamat"')).every((l) => l.includes('multiline'))).toBe(true)
+expect(editor.split('\n').filter((l) => l.includes('label="Alamat"')).length).toBe(2)
+const tabs = await src('EntityTabs.tsx')
+expect(tabs.match(/multiline=\{k === 'address'\}/g)?.length).toBe(2)
+console.log('invoice address fields keep line breaks: OK')

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Check, ListChecks, LoaderCircle, PencilLine, Search, X } from "lucide-react";
 import type { ChatToolCall } from "../../../lib/ai-chat";
+import { ChatMarkdown } from "./ChatMarkdown";
 
 const STATUS: Record<string, { text: string; className: string }> = {
   pending: { text: "Waiting for you", className: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
@@ -100,8 +101,9 @@ export function ToolCallCard(p: {
           </div>
         )}
         {body && (
-          <div className={`text-sm whitespace-pre-wrap wrap-anywhere ${call.status === "failed" ? "text-red-600 dark:text-red-400" : "text-gray-700 dark:text-gray-300"}`}>
-            {body}
+          <div className={`text-sm wrap-anywhere ${open ? "" : "whitespace-pre-wrap"} ${call.status === "failed" ? "text-red-600 dark:text-red-400" : "text-gray-700 dark:text-gray-300"}`}>
+            {/* A waiting card is markdown (e.g. an invoice draft's item table); a saved result stays plain text. */}
+            {open ? <ChatMarkdown text={body} /> : call.result}
           </div>
         )}
         {open && (

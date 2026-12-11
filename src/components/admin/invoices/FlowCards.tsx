@@ -198,10 +198,10 @@ export function ActionPanel({
                         <span className="min-w-0 flex-1 text-sm">
                             <strong>{x.invoiceNo || `Draf #${x.id}`}</strong> · {kindLabel(x)} · {x.nextStep.message}
                         </span>
-                        <button type="button" className="admin-btn admin-btn-secondary" onClick={() => onOpen(x.id)}>
+                        <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" onClick={() => onOpen(x.id)}>
                             Buka
                         </button>
-                        <button type="button" className="admin-btn admin-btn-secondary" onClick={() => onAsk(x)}>
+                        <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" onClick={() => onAsk(x)}>
                             Tanya AI
                         </button>
                     </li>
@@ -234,10 +234,10 @@ export function SummaryCard({ summary: state, year, onYear, onExport }: { summar
         <section className="admin-card space-y-3" aria-label="Ringkasan bulanan">
             <div className="flex flex-wrap items-center gap-2">
                 <h3 className="admin-card-title flex-1">Ringkasan {year}</h3>
-                <button type="button" className="admin-btn admin-btn-secondary" aria-label="Tahun sebelum" onClick={() => onYear(year - 1)}>
+                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" aria-label="Tahun sebelum" onClick={() => onYear(year - 1)}>
                     ←
                 </button>
-                <button type="button" className="admin-btn admin-btn-secondary" aria-label="Tahun berikut" onClick={() => onYear(year + 1)}>
+                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" aria-label="Tahun berikut" onClick={() => onYear(year + 1)}>
                     →
                 </button>
             </div>
@@ -245,7 +245,7 @@ export function SummaryCard({ summary: state, year, onYear, onExport }: { summar
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="text-gray-500 dark:text-gray-400">Eksport CSV {year}:</span>
                     {(['invoices', 'payments', 'expenses'] as const).map((w) => (
-                        <button key={w} type="button" className="admin-btn admin-btn-secondary" disabled={!!exporting} onClick={() => exportCsv(w)}>
+                        <button key={w} type="button" className="admin-btn admin-btn-sm admin-btn-secondary" disabled={!!exporting} onClick={() => exportCsv(w)}>
                             {exporting === w ? 'Menyediakan…' : { invoices: 'Invois', payments: 'Bayaran', expenses: 'Perbelanjaan' }[w]}
                         </button>
                     ))}

@@ -111,8 +111,8 @@ export function ExpensesPanel({ onDirty, onChanged }: { onDirty: (dirty: boolean
             id: 'actions', header: '',
             cell: ({ row }) => (
                 <div className="flex justify-end gap-2">
-                    <button type="button" className="admin-btn admin-btn-secondary" onClick={async () => (await leave()) && start(row.original)}>Ubah</button>
-                    <button type="button" className="admin-btn admin-btn-secondary" onClick={() => remove(row.original)}>Padam</button>
+                    <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" onClick={async () => (await leave()) && start(row.original)}>Ubah</button>
+                    <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" onClick={() => remove(row.original)}>Padam</button>
                 </div>
             ),
         },
@@ -169,8 +169,8 @@ export function ExpensesPanel({ onDirty, onChanged }: { onDirty: (dirty: boolean
                     </div>
                 </Field>
                 <div className="flex flex-wrap gap-2">
-                    <button type="button" className="admin-btn admin-btn-primary" disabled={busy} onClick={save}>{busy ? 'Menyimpan…' : 'Simpan'}</button>
-                    <button type="button" className="admin-btn admin-btn-secondary" disabled={busy} onClick={async () => (await leave()) && setEditing(null)}>Batal</button>
+                    <button type="button" className="admin-btn admin-btn-sm admin-btn-primary" disabled={busy} onClick={save}>{busy ? 'Menyimpan…' : 'Simpan'}</button>
+                    <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" disabled={busy} onClick={async () => (await leave()) && setEditing(null)}>Batal</button>
                 </div>
             </section>
         )
@@ -179,11 +179,11 @@ export function ExpensesPanel({ onDirty, onChanged }: { onDirty: (dirty: boolean
     return (
         <section className="space-y-4" aria-label="Perbelanjaan">
             <div className="flex flex-wrap items-end gap-2">
-                <button type="button" className="admin-btn admin-btn-primary" onClick={() => start()}>+ Perbelanjaan baru</button>
+                <button type="button" className="admin-btn admin-btn-sm admin-btn-primary" onClick={() => start()}>+ Perbelanjaan baru</button>
                 <div className="ml-auto flex flex-wrap items-end gap-2">
-                    <button type="button" className="admin-btn admin-btn-secondary" aria-label="Tahun sebelum" onClick={() => setYear(year - 1)}>←</button>
+                    <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" aria-label="Tahun sebelum" onClick={() => setYear(year - 1)}>←</button>
                     <span className="px-1 text-sm font-medium tabular-nums">{year}</span>
-                    <button type="button" className="admin-btn admin-btn-secondary" aria-label="Tahun berikut" onClick={() => setYear(year + 1)}>→</button>
+                    <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" aria-label="Tahun berikut" onClick={() => setYear(year + 1)}>→</button>
                     <div className="w-32">
                         <Select label="Bulan" value={month} options={[{ value: 0, label: 'Semua' }, ...MONTHS.map((m, i) => ({ value: i + 1, label: m }))]} onChange={(v) => setMonth(Number(v))} />
                     </div>

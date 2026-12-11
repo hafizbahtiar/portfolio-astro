@@ -1,0 +1,13 @@
+---
+import PrivateLayout from "../../../layouts/PrivateLayout.astro";
+import { InvoiceEditor } from "../../../components/admin/invoices/InvoiceEditor";
+
+const kind =
+  Astro.url.searchParams.get("kind") === "quotation" ? "quotation" : "invoice";
+---
+
+<PrivateLayout
+  title={kind === "quotation" ? "Sebut harga baru" : "Invois baru"}
+>
+  <InvoiceEditor client:only="react" kind={kind} />
+</PrivateLayout>
