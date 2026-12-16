@@ -95,6 +95,7 @@ export const canEdit = (x: Pick<Invoice, 'kind' | 'status'>) =>
     x.status !== 'void' && x.status !== 'accepted' && x.status !== 'rejected' && (x.kind !== 'credit_note' || x.status === 'draft')
 export const LIST_TABS = [
     { id: 'documents', label: 'Dokumen' },
+    { id: 'change_requests', label: 'CR' },
     { id: 'summary', label: 'Ringkasan' },
     { id: 'expenses', label: 'Perbelanjaan' },
     { id: 'clients', label: 'Klien' },
@@ -109,6 +110,7 @@ export const listTab = (search: string): ListTab => {
 /** Page links. */
 export const viewUrl = (id: number) => `/admin/invoices/view?id=${id}`
 export const editUrl = (id: number) => `/admin/invoices/edit?id=${id}`
+export const crUrl = (id?: number) => `/admin/invoices/cr${id ? `?id=${id}` : ''}`
 export const newUrl = (kind: 'quotation' | 'invoice') => `/admin/invoices/new?kind=${kind}`
 
 /** The preview is the PDF template's HTML; its A4 margins live in @page (print only), so add them for the screen. */

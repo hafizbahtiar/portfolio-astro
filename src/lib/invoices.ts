@@ -159,6 +159,59 @@ export type BillingSummary = {
     outstanding: { balanceSen: number; invoices: number; overdueSen: number }
 }
 
+/** Change requests (dokumen CR): hono-workers services/change-requests.ts. */
+export type CrPriority = 'high' | 'medium' | 'low'
+export type CrDecision = 'pending' | 'approved' | 'rejected' | 'deferred'
+export type ChangeRequestItemInput = {
+    title: string
+    priority: CrPriority
+    currentState: string
+    proposed: string
+    justification: string
+    acceptance: string
+    risks: string
+    duration: string
+    priceSen: number
+    offerSen: number | null
+}
+export type ChangeRequestItem = ChangeRequestItemInput & { id: number; decision: CrDecision; decisionNote: string }
+export type ChangeRequestInput = {
+    businessId: number
+    clientId: number
+    title: string
+    reference: string
+    purpose: string
+    terms: string
+    items: ChangeRequestItemInput[]
+    version?: number
+}
+export type ChangeRequest = Omit<ChangeRequestInput, 'items'> & {
+    id: number
+    crNo: string | null
+    status: 'draft' | 'sent'
+    issueDate: string | null
+    version: number
+    business: Record<string, string>
+    client: Record<string, string>
+    items: ChangeRequestItem[]
+    quotation: { id: number; invoiceNo: string | null; status: string } | null
+    priceSen: number
+    offerSen: number
+}
+export type ChangeRequestRow = {
+    id: number
+    crNo: string | null
+    status: 'draft' | 'sent'
+    title: string
+    client: string
+    issueDate: string | null
+    items: number
+    approved: number
+    priceSen: number
+    offerSen: number
+    quotationNo: string | null
+}
+
 class InvoicesService extends ApiClient {
     constructor() {
         super(API_BASE_URL)
@@ -318,6 +371,31 @@ class InvoicesService extends ApiClient {
             `records/${id}/pdf${version ? `?version=${version}` : ''}`,
             `${invoiceNo || `draft-${id}`}${version ? `-v${version}` : ''}.pdf`,
         )
+    }
+    changeRequests() {
+        return this.get<ChangeRequestRow[]>('owner/invoices/change-requests')
+    }
+    changeRequest(id: number) {
+        return this.get<ChangeRequest>(`owner/invoices/change-requests/${id}`)
+    }
+    // shortcut: a new CR has no retry key; a lost response then a second Simpan makes a second draft (delete it). Add a key like saveInvoice if that happens.
+    saveChangeRequest(data: ChangeRequestInput, id?: number) {
+        return id ? this.put<ChangeRequest>(`owner/invoices/change-requests/${id}`, data) : this.post<ChangeRequest>('owner/invoices/change-requests', data)
+    }
+    deleteChangeRequest(id: number) {
+        return this.delete(`owner/invoices/change-requests/${id}`)
+    }
+    sendChangeRequest(id: number, issueDate: string) {
+        return this.post<ChangeRequest>(`owner/invoices/change-requests/${id}/send`, { issueDate })
+    }
+    decideChangeRequest(id: number, decisions: { itemId: number; decision: CrDecision; note: string }[]) {
+        return this.post<ChangeRequest>(`owner/invoices/change-requests/${id}/decisions`, { decisions })
+    }
+    quotationFromChangeRequest(id: number) {
+        return this.post<Invoice>(`owner/invoices/change-requests/${id}/quotation`, {})
+    }
+    changeRequestPdf(id: number, crNo: string | null) {
+        return this.download(`change-requests/${id}/pdf`, `${crNo || `cr-draft-${id}`}.pdf`)
     }
     receipt(id: number, paymentId: number, receiptNo: string) {
         return this.download(`records/${id}/payments/${paymentId}/receipt`, `${receiptNo}.pdf`)

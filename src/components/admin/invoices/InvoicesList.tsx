@@ -1,4 +1,4 @@
-// /admin/invoices: tabs Dokumen | Ringkasan | Perbelanjaan | Klien | Katalog | Syarikat. A document row opens its own page.
+// /admin/invoices: tabs Dokumen | CR | Ringkasan | Perbelanjaan | Klien | Katalog | Syarikat. A document row opens its own page.
 import { useEffect, useMemo, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Eye, Pencil } from 'lucide-react'
@@ -11,6 +11,7 @@ import { downloadCsv, expensesCsv, invoicesCsv, paymentsCsv } from '../../../lib
 import { LIST_TABS, STATUS_LABEL, balanceSen, canEdit, docLabel, editUrl, listTab, statusText, statusVariant, viewUrl, type ListTab } from '../../../lib/invoice-editor'
 import { invoicesService as api, type BillingSummary, type DocKind, type Invoice, type InvoiceList } from '../../../lib/invoices'
 import { ExpensesPanel } from './ExpensesPanel'
+import { ChangeRequestsTab } from './ChangeRequests'
 import { BusinessTab, CatalogTab, ClientsTab } from './EntityTabs'
 import { ActionPanel, FlowGuide, NextStepChip, StatusGuide, SummaryCard, askText, kindLabel } from './FlowCards'
 import { ErrorNote, Tabs, useAi, useRun, useUnsavedGuard } from './ui'
@@ -152,6 +153,7 @@ export function InvoicesList() {
                                 downloadCsv(`perbelanjaan-${y}.csv`, expensesCsv(list.items))
                             }} />
                     )}
+                    {tab === 'change_requests' && <ChangeRequestsTab />}
                     {tab === 'expenses' && <ExpensesPanel onDirty={setDirty} onChanged={() => reload().catch((e) => setError(e.message))} />}
                     {tab === 'clients' && <ClientsTab data={data} busy={busy} run={run} onDirty={setDirty} mayLeave={guard.mayLeave} />}
                     {tab === 'catalog' && <CatalogTab data={data} busy={busy} run={run} onDirty={setDirty} mayLeave={guard.mayLeave} />}

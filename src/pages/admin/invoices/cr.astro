@@ -1,0 +1,11 @@
+---
+import PrivateLayout from "../../../layouts/PrivateLayout.astro";
+import { ChangeRequestPage } from "../../../components/admin/invoices/ChangeRequests";
+
+const idParam = Astro.url.searchParams.get("id");
+const id = idParam && /^\d+$/.test(idParam) ? Number(idParam) : undefined;
+---
+
+<PrivateLayout title={id ? "Dokumen CR" : "Dokumen CR baru"}>
+  <ChangeRequestPage client:only="react" id={id} />
+</PrivateLayout>
