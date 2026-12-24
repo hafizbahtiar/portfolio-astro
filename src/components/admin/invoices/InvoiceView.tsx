@@ -324,6 +324,31 @@ export function InvoiceView({ id }: { id: number }) {
                     </div>
                 </>
             )
+        const nextPart = () => run(async () => openMade(await invoiceFrom({ billing: 'installment' }, d.quotationId ?? d.id), 'Draf invois ansuran dibuat'), 'Draf invois ansuran dibuat')
+        if (d.kind === 'quotation' && d.status === 'accepted' && d.installments) {
+            const parts = live.filter((f) => f.installmentNo)
+            const made = parts.length, of = d.installments.length
+            const waiting = parts.some((f) => f.status === 'draft')
+            return (
+                <>
+                    <h3 className="admin-card-title">Pelan ansuran</h3>
+                    <ol className="space-y-1 text-sm">
+                        {d.installments.map((p, i) => {
+                            const inv = parts.find((f) => f.installmentNo === i + 1)
+                            return (
+                                <li key={i} className="flex flex-wrap justify-between gap-2">
+                                    <span>Ansuran {i + 1}/{of} · {p.dueDate}</span>
+                                    <span>{rm(p.amountSen)} · {inv ? <a className="underline" href={viewUrl(inv.id)}>{inv.invoiceNo || `Draf #${inv.id}`}</a> : 'belum dibuat'}</span>
+                                </li>
+                            )
+                        })}
+                    </ol>
+                    {made < of && (waiting
+                        ? <p className="text-sm text-gray-500">Keluarkan draf ansuran {made}/{of} dahulu.</p>
+                        : <Primary disabled={busy} onClick={nextPart}>Buat invois ansuran {made + 1}/{of}</Primary>)}
+                </>
+            )
+        }
         if (d.kind === 'quotation' && d.status === 'accepted') {
             if (live.some((f) => f.billing !== 'deposit')) return null
             const issuedDeposit = live.some((f) => f.billing === 'deposit' && f.status === 'issued')
@@ -348,13 +373,16 @@ export function InvoiceView({ id }: { id: number }) {
                 </>
             )
         }
-        const balanceReady = d.billing === 'deposit' && d.status === 'issued' && d.paidSen >= d.totalSen && d.quotationId
+        const partReady = !!d.installmentNo && d.installmentNo < (d.installmentOf ?? 0) && d.status === 'issued' && d.paidSen >= d.totalSen
+            && !d.family.some((f) => (f.installmentNo ?? 0) > d.installmentNo! && f.status !== 'void')
+        const balanceReady = !d.installmentNo && d.billing === 'deposit' && d.status === 'issued' && d.paidSen >= d.totalSen && d.quotationId
             && !d.family.some((f) => f.kind === 'invoice' && f.billing !== 'deposit' && f.status !== 'void')
         const creditable = d.kind === 'invoice' && d.status === 'issued' && d.billing !== 'deposit' && (balanceSen(d) ?? 0) > 0
-        if (!balanceReady && !creditable) return null
+        if (!balanceReady && !creditable && !partReady) return null
         return (
             <>
                 <div className="flex flex-wrap items-center gap-2">
+                    {partReady && <Primary disabled={busy} onClick={nextPart}>Buat invois ansuran {d.installmentNo! + 1}/{d.installmentOf}</Primary>}
                     {balanceReady && <Primary disabled={busy} onClick={() => run(async () => openMade(await invoiceFrom({ billing: 'balance' }, d.quotationId!), 'Draf invois baki dibuat'), 'Draf invois baki dibuat')}>Buat invois baki</Primary>}
                     {creditable && <Action onClick={() => setCrediting(crediting ? null : { amount: '', reason: '' })}>{crediting ? 'Tutup nota kredit' : 'Buat nota kredit'}</Action>}
                     {creditable && !crediting && <span className="text-xs text-gray-500">Untuk mengurangkan jumlah invois yang sudah dikeluarkan.</span>}

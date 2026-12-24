@@ -1,0 +1,21 @@
+---
+import { MessageSquare } from "lucide-react";
+import PrivateLayout from "../../../layouts/PrivateLayout.astro";
+import AdminPageHeader from "../../../components/admin/AdminPageHeader.astro";
+import { AmsyaaSwitches } from "../../../components/admin/AmsyaaSwitches";
+---
+
+<PrivateLayout title="AMSYAA">
+  <div class="space-y-6">
+    <AdminPageHeader
+      title="AMSYAA"
+      description="Show a notice in the client's system or pause it. For an unpaid invoice, email the written notice first; pause only if it is still unpaid 7 days later."
+    >
+      <a slot="actions" href="/admin/ai/chat/amsyaa" class="admin-btn admin-btn-secondary">
+        <MessageSquare className="w-4 h-4" />
+        Ask AI
+      </a>
+    </AdminPageHeader>
+    <AmsyaaSwitches client:only="react" />
+  </div>
+</PrivateLayout>

@@ -77,11 +77,13 @@ export type NextStep = {
     tone: 'info' | 'action' | 'warn' | 'done'
     title: string
     message: string
-    action?: 'send' | 'decide' | 'deposit' | 'issue' | 'balance' | 'remind' | 'receipt'
+    action?: 'send' | 'decide' | 'deposit' | 'issue' | 'balance' | 'remind' | 'receipt' | 'installment'
 }
 export type DocKind = 'quotation' | 'invoice' | 'credit_note'
 export type Billing = 'full' | 'deposit' | 'balance'
-export type FamilyMember = { id: number; kind: DocKind; billing: Billing; status: string; invoiceNo: string | null }
+export type FamilyMember = { id: number; kind: DocKind; billing: Billing; status: string; invoiceNo: string | null; installmentNo?: number | null; installmentOf?: number | null }
+/** One part of a quotation's instalment plan. */
+export type Installment = { amountSen: number; dueDate: string }
 export type Invoice = {
     id: number
     recovered?: boolean
@@ -95,6 +97,11 @@ export type Invoice = {
     decisionNote: string | null
     depositCreditSen: number
     credits: string | null
+    /** A quotation's instalment plan (parts add up to its total). */
+    installments: Installment[] | null
+    /** An instalment invoice: part n of N. */
+    installmentNo: number | null
+    installmentOf: number | null
     nextStep: NextStep
     family: FamilyMember[]
     issueDate: string | null
@@ -140,7 +147,7 @@ export type InvoiceInput = Pick<
     | 'paymentInstructions'
     | 'lines'
     | 'version'
-> & { discounts: Discount[]; reason: string; requestKey?: string }
+> & { discounts: Discount[]; installments: Installment[] | null; reason: string; requestKey?: string }
 /** One discount row: label (empty prints "Diskaun"), fixed sen or percent basis points. */
 export type Discount = { label: string; type: 'fixed' | 'percent'; value: number }
 export const MAX_DISCOUNTS = 5
@@ -269,7 +276,7 @@ class InvoicesService extends ApiClient {
     /** Draft invoice from an accepted quotation; deposit takes the typed percent or RM text. */
     invoiceFrom(
         id: number,
-        body: ({ billing: 'deposit'; percent?: string; amount?: string } | { billing: 'balance' | 'full' }) & { requestKey?: string; acknowledgedDraftId?: number },
+        body: ({ billing: 'deposit'; percent?: string; amount?: string } | { billing: 'balance' | 'full' | 'installment' }) & { requestKey?: string; acknowledgedDraftId?: number },
     ) {
         return this.post<Invoice>(`owner/invoices/records/${id}/invoices`, body)
     }

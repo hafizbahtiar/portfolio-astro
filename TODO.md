@@ -27,6 +27,14 @@ Fail ni senarai **kerja yang belum siap dan tugas owner** sahaja - item siap dib
 - [ ] **[P3] Redirect Rule www -> apex** (`www.hafizbahtiar.com/*` -> `hafizbahtiar.com`) di dashboard Cloudflare, kalau belum: middleware hanya alih HTML SSR, bukan aset statik.
 - [ ] **[P2] Dashboard Cloudflare (plan Free)**: Notifications -> usage alert Workers requests hampir had harian; Security -> Bots -> Bot Fight Mode; WAF block laluan scanner (`/wp-*`, `*.php`, `/.env`, `/.git`); rate-limit rule per IP untuk `/*/embed`. Kalau satu site hos widget betul-betul besar: naik ke Paid atau widget perlukan key.
 
+## Sebut harga V3 · admin
+
+Ikut [panduan dan senarai semak](docs/features/invoices.md#quotation-v3). Selaraskan kontrak dengan hono-workers sebelum sambung API.
+
+- [ ] P1 · Kemas kini editor, pengiraan diskaun kumpulan, cubaan semula dan kunci dokumen lama.
+- [ ] P1 · Tambah ringkasan, caj berulang, terma, skop, lampiran dan pratonton A4 berhalaman.
+- [ ] P1 · Semak kad AI, aliran hantar hingga invois baki serta contoh RM3,700 pada telefon dan desktop. Rekod bukti ujian.
+
 ## Site
 
 - [ ] **[P3] Nota privasi "IP download dilog"** - tiada page privasi site; pilih nota footer, page site-level, atau biar.

@@ -37,6 +37,10 @@ export const CHAT_MODULES: ChatModuleClient[] = [
     examples: ["Berapa harga munasabah untuk laman web 5 halaman di Malaysia?", "Cadangkan bundle dan diskaun untuk katalog saya", "Draf mesej susulan untuk sebut harga yang belum dijawab"],
   },
   {
+    id: "clients.amsyaa", slug: "amsyaa", label: "AMSYAA", home: "/admin/amsyaa",
+    examples: ["Apa status sistem AMSYAA sekarang?", "Hidupkan notis invois lewat: INV-..., RM150.00, bayar sebelum ...", "AMSYAA sudah bayar, tutup notis dan pause"],
+  },
+  {
     id: "site", slug: "site", label: "Site", home: "/admin",
     examples: ["Statistik laman hari ini", "Ada mesej hubungan baru?", "Berapa token Tanya AI guna bulan ini?"],
   },

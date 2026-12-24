@@ -7,7 +7,7 @@ import { decimalToUnits, lineAmountSen } from '../../../lib/invoice-money'
 import { afterConfirmedWrite } from '../../../lib/invoice-entity-retry'
 import { confirmPossibleDraft } from '../../../lib/invoice-draft-retry'
 import { confirmDialog } from '../../../lib/admin-ui'
-import { addChild, blankLine, canEdit, discountAmounts, docLabel, inPrintOrder, isDirty, moveLine, newDraft, pickBusiness, pickClient, toInput, viewUrl } from '../../../lib/invoice-editor'
+import { MAX_INSTALLMENTS, addChild, blankLine, canEdit, discountAmounts, docLabel, inPrintOrder, isDirty, moveLine, newDraft, pickBusiness, pickClient, splitInstallments, toInput, viewUrl } from '../../../lib/invoice-editor'
 import { MAX_DISCOUNTS, invoicesService as api, type Discount, type Invoice, type InvoiceInput, type InvoiceList, type Line, type Product } from '../../../lib/invoices'
 import { kindLabel } from './FlowCards'
 import { Text } from './fields'
@@ -92,6 +92,8 @@ export function InvoiceEditor({ id, kind }: { id?: number; kind?: 'quotation' | 
     const discount = amounts.reduce((n, x) => n + x, 0)
     const setDiscount = (i: number, patch: Partial<Discount>) => set({ discounts: e.discounts.map((d, j) => (j === i ? { ...d, ...patch } : d)) })
     const depositCredit = current?.billing === 'balance' ? current.depositCreditSen : 0
+    const total = subtotal - discount - depositCredit
+    const planSum = (e.installments ?? []).reduce((n, p) => n + p.amountSen, 0)
     const needsReason = current?.status === 'issued' || current?.status === 'sent'
     const charges = e.lines.filter((l) => l.type === 'charge').length
     const save = () => run(async () => {
@@ -250,6 +252,40 @@ export function InvoiceEditor({ id, kind }: { id?: number; kind?: 'quotation' | 
                                         <div className="flex justify-between border-t border-gray-950/5 pt-1 font-semibold dark:border-white/10"><dt>Jumlah</dt><dd>{rm(subtotal - discount - depositCredit)}</dd></div>
                                     </dl>
                                 </div>
+                                {e.kind === 'quotation' && (
+                                    <div className="admin-card space-y-3 md:col-span-2">
+                                        <h3 className="admin-card-title">Pelan ansuran</h3>
+                                        {current?.status === 'sent' ? (
+                                            <p className="text-sm text-gray-500">{e.installments ? 'Pelan dikunci selepas sebut harga dihantar.' : 'Tiada pelan ansuran.'}</p>
+                                        ) : !e.installments ? (
+                                            <>
+                                                <p className="text-sm text-gray-500">Tiada. Klien bayar sekali, atau deposit + baki.</p>
+                                                <Action onClick={() => set({ installments: splitInstallments(total, 3, new Date().toISOString().slice(0, 10)) })}>+ Pelan ansuran</Action>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="flex flex-wrap items-end gap-3">
+                                                    <Select label="Bilangan ansuran" value={String(e.installments.length)}
+                                                        options={Array.from({ length: MAX_INSTALLMENTS - 1 }, (_, i) => ({ value: String(i + 2), label: `${i + 2} kali` }))}
+                                                        onChange={(v) => set({ installments: splitInstallments(total, Number(v), e.installments![0]!.dueDate) })} />
+                                                    <Action onClick={() => set({ installments: splitInstallments(total, e.installments!.length, e.installments![0]!.dueDate) })}>Bahagi sama rata</Action>
+                                                    <Action danger onClick={() => set({ installments: null })}>Buang pelan</Action>
+                                                </div>
+                                                {e.installments.map((p, i) => (
+                                                    <div key={i} className="grid items-end gap-3 sm:grid-cols-[8rem_1fr_1fr]">
+                                                        <span className="pb-2 text-sm font-medium">Ansuran {i + 1}/{e.installments!.length}</span>
+                                                        <Text label="Jumlah (RM)" type="number" currency step="0.01" value={p.amountSen / 100}
+                                                            onChange={(v) => set({ installments: e.installments!.map((x, j) => (j === i ? { ...x, amountSen: parseRM(v) } : x)) })} />
+                                                        <Text label="Tarikh akhir" type="date" value={p.dueDate}
+                                                            onChange={(v) => set({ installments: e.installments!.map((x, j) => (j === i ? { ...x, dueDate: v } : x)) })} />
+                                                    </div>
+                                                ))}
+                                                {planSum !== total && <p role="alert" className="text-sm text-red-600">Jumlah ansuran {rm(planSum)} mesti sama dengan jumlah {rm(total)} - tekan Bahagi sama rata atau ubah satu ansuran.</p>}
+                                                <p className="text-xs text-gray-500">Dicetak pada sebut harga sebagai jadual bayaran. Selepas klien terima, setiap ansuran jadi satu invois "Ansuran n/{e.installments.length}"; ansuran akhir ditolak semua ansuran sebelumnya.</p>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="admin-card space-y-3">
                                     <h3 className="admin-card-title">Nota</h3>
                                     <Text label="Nota pada dokumen" value={e.notes} onChange={(v) => set({ notes: v })} />

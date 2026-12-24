@@ -48,3 +48,66 @@ Owner-only invoice manager backed by `hono-workers` `/api/v1/owner/invoices`. No
 ## Next
 
 - Idea: allow the owner to choose or customise invoice templates, including brand colours and layout. Preserve the chosen template and its settings in each issued revision so historical documents can still be reproduced. Not implemented.
+- **Pelan ansuran (migration 062):** a quotation's Diskaun & nota tab has **Pelan ansuran** (2-12 parts, amount + due date each, Bahagi sama rata; must add up to the total; locked once sent). It prints as a schedule on the quotation PDF. After acceptance, **Buat invois ansuran n/N** makes each part in turn (parts 1..N-1 are deposit invoices, the last is the balance less every part; heading `INVOIS ANSURAN n/N`, due date from the plan). AI: set the plan on a quotation draft (`installments`: equal monthly parts, own amounts, or remove) when creating or editing it, and `invoice_from_quotation` with billing `installment` for each part. Reminders (next-step card, Perlu tindakan, and the daily Telegram digest): any unpaid invoice shows **Hampir tarikh akhir** from 3 days before its due date, then **lewat** once past it; after a part is paid, **Buat ansuran n/N** appears only from 7 days before that part's due date (before that the card just says when it is due). Check: hono-workers `bun scripts/verify-installments.ts`.
+
+## Quotation V3
+
+**Planned, not shipped.** Agent checklist for the owner admin and embedded AI chat. The sibling repo file hono-workers/docs/superpowers/specs/2026-12-16-quotation-v3.md owns the financial rules, wire proposal, chat examples and complete synthetic fixture. Read that file and API_CONTRACT.md before wiring the editor. Preserve current behaviour for legacy documents, invoices, credit notes, expenses and CR.
+
+### 1 · Before implementation
+
+- [ ] Read AGENTS.md, CLAUDE.md, TODO.md “PENTING” and current invoice docs in both repos. Load Ponytail ultra. Inspect staged and unstaged changes, especially the instalment implementation. Record baseline failures. No commit, push, remote services or migration.
+- [ ] Agree the V3 write/read shapes, compatibility detection and field error paths with the Worker. Never send V3 data to a backend that cannot round-trip it. Use synthetic fixtures with a local mock API. Do not use real owner credentials or local R2 bindings.
+- [ ] For each slice, add a failing check first, then implement and rerun. Reuse the shared admin atoms, existing Astro routes, React islands, owner API client, focus handling and unsaved-changes guard.
+
+### 2 · State, requests and accurate totals
+
+- [ ] In src/lib/invoices.ts separate persisted input from read-only breakdown and totals. Add typed line groupDiscount and quotationDetails with terms, inclusions, exclusions, appendix and renewals. Map empty legacy fields safely. Preserve explicit empty arrays on removal. Keep server-managed keys, computed totals and logo paths out of writes.
+- [ ] In src/lib/invoice-editor.ts extend newDraft, toInput, copy, isDirty, moveLine and validation. Keep discounts attached to stable group IDs through reorder and restored drafts. Preserve the exact input when changing tabs, saving, retrying or editing existing records. Removing a group confirms its descendants and discount. Removing its last priced child must expose an invalid discount.
+- [ ] Extend src/lib/invoice-draft-retry.ts draftIdentity and draftLinesForKey as needed. Compare content independent of regenerated UUIDs, preserve group membership and discount target. Same request after reload replays. Changing a term or moving a discount is a different payload. Preserve duplicate confirmation and single-flight behaviour.
+- [ ] Use shared text money inputs with comma grouping and exact integer conversions. Mirror the Worker calculation for live feedback. Show RM with two decimals and right-aligned tabular figures. Verify every row against the server. No floating point percentage arithmetic. Show invalid fields immediately and never replace an invalid input with zero or retain an apparently current stale total.
+- [ ] Distinguish group and document discounts. Group percentages use group gross. Each document percentage uses original gross under the proposed rule. Show “Diskaun ini meliputi semua kumpulan” for global discounts. Show ungrouped charges once, global discounts once and any issued deposit deduction last. Renewals never enter the amount due.
+
+### 3 · Editor and view
+
+Work in src/components/admin/invoices/InvoiceEditor.tsx, InvoiceView.tsx, fields.tsx and ui.tsx. Keep /admin/invoices/new?kind=quotation, /admin/invoices/edit?id= and /admin/invoices/view?id=. Use Malay UI copy. Keep the common save action and current total reachable across tabs.
+
+| Section | Controls and acceptance |
+|---|---|
+| Butiran | Select business and client, show logo fallback, title and contact snapshot. Refresh saved profile only on explicit action. Explain issue date and validity on Hantar. |
+| Item & harga | Catalogue or manual charges, groups, subitems and notes. Show print numbering, quantity, unit price, multiline description and gross. Add, remove or move by keyboard. Offer one RM or % discount per group with label, base, reduction and net. Reset value when changing units. |
+| Ringkasan | Columns Kumpulan, Harga asal, Diskaun, Jumlah bersih. Edit up to five existing global discounts here. Show subtotal, separate global reductions and final total. Highlight mismatched instalments. |
+| Bayaran | Preserve 2–12 instalments, due dates and explicit equal split. Show sum and remaining difference. Label renewals “Caj berulang selepas serahan”. Capture name, RM amount, monthly/yearly and start text. Show “Tidak termasuk dalam jumlah ini”. No scheduled collection. |
+| Terma & skop | Ordered multiline lists for Terma, Termasuk and Tidak termasuk. Keep Nota and Arahan bayaran separate. Use Text multiline for descriptions, notes and instructions. Preserve pasted line breaks. |
+| Lampiran | Optional heading and body per section. Add, reorder, edit, remove and preview. No raw HTML or file upload. Skip empty sections in print. |
+| Pratonton | Live HTML preview beside wide editor, full-width tab on small screens. Provide explicit final PDF review with page count, previous/next, zoom and keyboard controls through the browser PDF viewer or an existing supported viewer. Do not present a scaled scrolling HTML frame as an exact page count. |
+
+- [ ] Debounce POST /preview with the full unsaved input and saved ID when present. Drop stale responses. Show loading, last successful preview marked stale, error and retry. Sandbox preview content. No Browser Run on typing. For exact PDF review use an explicit action after saving, display the reviewed version, invalidate after edits and revoke temporary URLs. If PDF render fails keep edits and allow retry.
+- [ ] Map field errors to tab, row and control. Focus the first invalid input. Explain e.g. “Diskaun melebihi jumlah kumpulan” or “Jumlah ansuran mesti sama dengan jumlah sebut harga”. Use visible labels, focus rings, keyboard-accessible controls and live status messages. Avoid colour-only errors. Preserve both themes.
+- [ ] Draft → Hantar confirms issue date, validity and net. Explain that sending assigns a number and the owner must share the PDF. Sent → allow supported wording corrections with required reason, lock money, group membership, instalments and contractual sections. Accepted/rejected → read-only, offer Salin. Preserve revision history, next-step cards, explicit decision and invoice conversion. Never expose editing controls that the server refuses.
+- [ ] Test full and balance invoice editors with inherited group discounts, and deposits without them. Keep quotation-only sections off ordinary invoices and credit notes. Exercise list totals, filters, refresh, copy, change requests and CSV. Keep the existing client navigation and auth refresh flow.
+
+### 4 · Pembantu AI
+
+- [ ] Use the existing owner chat in ui.tsx and its shared Apply/Reject controls. No direct writes from AI text. Resolve selected document ID, version and status. Warn when unsaved changes differ from the saved document the AI would edit. Do not silently replace local edits.
+- [ ] For a proposal show the exact target, before/after, numbered items, discount base and scope, amount due, renewals excluded, removed text and any affected instalments. Make long proposals readable on mobile. Never hide a changed amount behind truncation. Disable duplicate Apply while pending.
+- [ ] Reject keeps form and server unchanged. On success reload the saved version, totals, history, actions and preview. If dirty, retain local edits and offer explicit reload or review. On stale card require a fresh proposal. On lost response refetch and reconcile before claiming a new change. Handle disabled switch, expired login and render errors separately.
+- [ ] Run the backend spec’s conversation matrix with simulated web and Telegram turns. Verify identical outcomes with the editor. Telegram logo selection already uses set_business_logo. Web preview uses admin, Telegram preview is page one, full PDF is separate. No extra AI write tools for deletion, voiding or client delivery.
+
+### 5 · Acceptance and evidence
+
+- [ ] Build the three-group fixture manually and through a fake AI proposal. Gross RM21,900.00 less RM18,200.00 gives RM3,700.00. Group nets RM3,000.00, RM500.00 and RM200.00. Hosting RM150/month from month two and domain RM50/year from year two stay outside the total. Removing only the website discount gives RM7,700.00. Undo returns RM3,700.00.
+- [ ] Save, reopen, edit and compare editor, view, card, list, print, snapshot and CSV. Try reordered groups with identical titles, fractional quantities, half sen, excess discounts, mixed global/group percentages, unsaved navigation, offline retry, two tabs, a stale AI proposal and legacy V1/V2. Confirm no double deductions. Test a simple one-page quote and a long appendix without clipping.
+- [ ] Browser matrix with mock API at 360, 768 and 1440 px in light/dark. Check sticky controls, tab focus, keyboard, multiline content, mobile amount entry, disabled states, no page-wide overflow and page navigation. Test a failed preview followed by success. Record whether this was a harness or full routed UI.
+- [ ] Extend scripts/check-invoice-editor.ts and draft retry checks. Add fixture-based UI and AI card checks. Inspect scripts for isolation before running from portfolio-astro.
+
+```sh
+set -e
+for file in scripts/check-*.ts; do bun "$file"; done
+npx astro check
+npm run build
+git diff --check
+git diff --cached --check
+```
+
+- [ ] Print synthetic output locally and review every page. Report failed-first evidence, files, check results, parity discrepancies and what still needs owner verification. Distinguish fake API, browser, real Telegram, Browser Run and production tests. Update this feature doc and remove finished TODO items only after verification.

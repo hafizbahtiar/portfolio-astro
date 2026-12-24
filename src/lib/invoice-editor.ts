@@ -1,6 +1,6 @@
 // Pure helpers shared by the invoice pages (list, document, editor): blank records, line order, the editor's input
 // from a saved document and its unsaved check, list labels, search and the list tab in the URL.
-import type { Business, Client, Discount, DocKind, Invoice, InvoiceInput, Line, Product } from './invoices'
+import type { Business, Client, Discount, DocKind, Installment, Invoice, InvoiceInput, Line, Product } from './invoices'
 import { percentOfSen } from './invoice-money'
 
 export const emptyBusiness: Business = { name: '', registrationNo: '', address: '', email: '', phone: '', bankName: '', bankAccountName: '', bankAccountNo: '' }
@@ -59,19 +59,32 @@ export const discountAmounts = (subtotalSen: number, discounts: Discount[]) =>
     discounts.map((d) => (d.type === 'percent' ? percentOfSen(subtotalSen, d.value) : d.value))
 const content = (v: InvoiceInput) =>
     JSON.stringify([v.kind, v.validUntil, v.businessId, v.clientId, v.business, v.client, v.issueDate, v.dueDate, v.title ?? '', v.notes,
-    v.paymentInstructions, v.discounts.map(pickDiscount), v.lines.map(pickLine)])
+    v.paymentInstructions, v.discounts.map(pickDiscount), v.installments ?? null, v.lines.map(pickLine)])
 
 export const newDraft = (kind: DocKind = 'invoice'): InvoiceInput => ({
     kind, validUntil: null, businessId: null, clientId: null, business: emptyBusiness, client: emptyClient, issueDate: null,
-    dueDate: null, title: '', notes: '', paymentInstructions: '', discounts: [], lines: [], reason: '',
+    dueDate: null, title: '', notes: '', paymentInstructions: '', discounts: [], installments: null, lines: [], reason: '',
     version: 1, requestKey: crypto.randomUUID(),
 })
 /** A saved document as the editor's input (also what the preview of a saved document renders). */
 export const toInput = (x: Invoice): InvoiceInput => ({
     kind: x.kind, validUntil: x.validUntil, businessId: x.businessId, clientId: x.clientId, business: pickBusiness(x.business),
     client: pickClient(x.client), issueDate: x.issueDate, dueDate: x.dueDate, title: x.title ?? '', notes: x.notes, paymentInstructions: x.paymentInstructions,
-    discounts: (x.discounts ?? []).map(pickDiscount), lines: inPrintOrder(x.lines.map(pickLine)), reason: '', version: x.version,
+    discounts: (x.discounts ?? []).map(pickDiscount), installments: x.installments?.map((p) => ({ amountSen: p.amountSen, dueDate: p.dueDate })) ?? null,
+    lines: inPrintOrder(x.lines.map(pickLine)), reason: '', version: x.version,
 })
+export const MAX_INSTALLMENTS = 12
+/** `n` parts of `totalSen` as equal as sen allow (the first parts take the extra sen), due monthly from `firstDue`. */
+export function splitInstallments(totalSen: number, n: number, firstDue: string): Installment[] {
+    const base = Math.floor(totalSen / n), extra = totalSen - base * n
+    return Array.from({ length: n }, (_, i) => {
+        // Same day each month, or the month's last day (31 Jan -> 28 Feb), never rolling into the next month.
+        const [y, m, day] = firstDue.split('-').map(Number) as [number, number, number]
+        const last = new Date(Date.UTC(y, m - 1 + i + 1, 0)).getUTCDate()
+        const d = new Date(Date.UTC(y, m - 1 + i, Math.min(day, last)))
+        return { amountSen: base + (i < extra ? 1 : 0), dueDate: d.toISOString().slice(0, 10) }
+    })
+}
 /** Unsaved: the form differs from the saved document (or from a blank draft of its kind). */
 export const isDirty = (editing: InvoiceInput, saved: Invoice | null) => content(editing) !== content(saved ? toInput(saved) : newDraft(editing.kind))
 

@@ -161,8 +161,8 @@ export function StatusGuide() {
 
 type AskDoc = Pick<Invoice, 'id' | 'kind' | 'billing' | 'invoiceNo' | 'totalSen' | 'nextStep'>
 /** What a document is, in the owner's words. */
-export const kindLabel = (x: Pick<Invoice, 'kind' | 'billing'>) =>
-    x.kind === 'quotation' ? 'Sebut harga' : x.kind === 'credit_note' ? 'Nota kredit' : x.billing === 'deposit' ? 'Invois deposit' : x.billing === 'balance' ? 'Invois baki' : 'Invois'
+export const kindLabel = (x: Pick<Invoice, 'kind' | 'billing'> & { installmentNo?: number | null; installmentOf?: number | null }) =>
+    x.kind === 'quotation' ? 'Sebut harga' : x.kind === 'credit_note' ? 'Nota kredit' : x.installmentNo ? `Invois ansuran ${x.installmentNo}/${x.installmentOf}` : x.billing === 'deposit' ? 'Invois deposit' : x.billing === 'balance' ? 'Invois baki' : 'Invois'
 /**
  * The question "Tanya AI" puts in the chat box. Only the document number, amount and card text - never the client's
  * name or contact: the AI reads more through its tools, and only while the owner's invoice switch is on.

@@ -18,6 +18,7 @@ in `src/styles/index.css`; helpers in `src/lib/admin-ui.ts` (`showToast`, `confi
 | `/admin/contact` | Contact form messages | `ContactsTable` |
 | `/admin/subscriptions` | Subscriptions | `SubscriptionsTable` |
 | `/admin/invoices` | Owner invoices, clients, catalogue and payments | [invoices](invoices.md) |
+| `/admin/amsyaa` | Notice / pause switches of the AMSYAA client system (`AmsyaaSwitches`) | owner only; backend `GET\|PATCH /owner/amsyaa-system`, live in the AMSYAA app; also in the Telegram owner chat |
 | `/admin/moderation` | User posts/quotes: reject / restore / delete | `ModerationManager` |
 | `/admin/users` | Accounts | `UsersManager` |
 | `/admin/roles` | RBAC roles | list `RolesTable`, `new` + `edit?code=` `RoleForm`, `view?code=` `RoleDetail`; backend `GET /owner/roles/:code` |
